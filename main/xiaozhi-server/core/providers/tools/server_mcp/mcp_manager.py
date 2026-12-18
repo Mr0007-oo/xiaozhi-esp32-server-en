@@ -36,7 +36,7 @@ class ServerMCPManager:
             self._disabled = {key: frozenset(names) for key, names in policy.items()}
         else:
             self._disabled = None
-            logger.bind(tag=TAG).warning('共享MCP禁用策略不可用，本连接不开放共享工具')
+            logger.bind(tag=TAG).warning("Shared MCP disable policy is unavailable; shared tools are disabled for this connection.")
         self._init_lock = asyncio.Lock()
 
     def load_config(self) -> Dict[str, Any]:

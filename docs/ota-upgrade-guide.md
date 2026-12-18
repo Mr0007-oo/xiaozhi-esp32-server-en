@@ -1,142 +1,142 @@
-# 单模块部署固件OTA自动升级配置指南
+# Automatic Firmware OTA Upgrade Guide for Single-Module Deployments
 
-本教程将指导你如何在**单模块部署**场景下配置固件OTA自动升级功能，实现设备固件的自动更新。
+This guide explains how to configure automatic firmware OTA upgrades for a **single-module deployment**.
 
-如果你已经使用**全模块部署**，请忽略本教程。
+If you are using a **full-module deployment**, you can skip this guide.
 
-## 功能介绍
+## Overview
 
-在单模块部署中，xiaozhi-server内置了OTA固件管理功能，可以自动检测设备版本并下发升级固件。系统会根据设备型号和当前版本，自动匹配并推送最新的固件版本。
+In a single-module deployment, `xiaozhi-server` includes built-in OTA firmware management. It can automatically detect the device version and deliver an upgrade. The system matches the device model and current version, then pushes the latest firmware.
 
-## 前提条件
+## Prerequisites
 
-- 你已经成功进行**单模块部署**并运行xiaozhi-server
-- 设备能够正常连接到服务器
+- You have successfully completed a **single-module deployment** and started `xiaozhi-server`.
+- The device can connect to the server.
 
-## 第一步 准备固件文件
+## Step 1: Prepare the Firmware File
 
-### 1. 创建固件存放目录
+### 1. Create a Firmware Directory
 
-固件文件需要放在`data/bin/`目录下。如果该目录不存在，请手动创建：
+The firmware file must be placed in the `data/bin/` directory. If this directory does not exist, create it:
 
 ```bash
 mkdir -p data/bin
 ```
 
-### 2. 固件文件命名规则
+### 2. Firmware Filename Format
 
-固件文件必须遵循以下命名格式：
+Firmware files must use this filename format:
 
 ```
-{设备型号}_{版本号}.bin
+{device_model}_{version}.bin
 ```
 
-**命名规则说明：**
-- `设备型号`：设备的型号名称，例如 `lichuang-dev`、`bread-compact-wifi` 等
-- `版本号`：固件版本号，必须以数字开头，支持数字、字母、点号、下划线和短横线，例如 `1.6.6`、`2.0.0` 等
-- 文件扩展名必须是 `.bin`
+**Filename details:**
+- `Device model`: the device model name, such as `lichuang-dev` or `bread-compact-wifi`.
+- `Version`: the firmware version. It must start with a digit and may contain digits, letters, periods, underscores, and hyphens, such as `1.6.6` or `2.0.0`.
+- The file extension must be `.bin`.
 
-**命名示例：**
+**Examples:**
 ```
 bread-compact-wifi_1.6.6.bin
 lichuang-dev_2.0.0.bin
 ```
 
-### 3. 放置固件文件
+### 3. Place the Firmware File
 
-将准备好的固件文件（.bin文件）复制到`data/bin/`目录下：
+Copy the prepared firmware file (a `.bin` file) into `data/bin/`:
 
-重要的事情说三遍：升级的bin文件是`xiaozhi.bin`，不是全量固件文件`merged-binary.bin`!
+Important, repeated three times: the upgrade `.bin` file is `xiaozhi.bin`, not the full firmware image `merged-binary.bin`!
 
-重要的事情说三遍：升级的bin文件是`xiaozhi.bin`，不是全量固件文件`merged-binary.bin`!
+Important, repeated three times: the upgrade `.bin` file is `xiaozhi.bin`, not the full firmware image `merged-binary.bin`!
 
-重要的事情说三遍：升级的bin文件是`xiaozhi.bin`，不是全量固件文件`merged-binary.bin`!
+Important, repeated three times: the upgrade `.bin` file is `xiaozhi.bin`, not the full firmware image `merged-binary.bin`!
 
 ```bash
-cp xiaozhi.bin data/bin/设备型号_版本号.bin
+cp xiaozhi.bin data/bin/device_model_version.bin
 ```
 
-例如：
+For example:
 ```bash
 cp xiaozhi.bin data/bin/bread-compact-wifi_1.6.6.bin
 ```
 
-## 第二步 配置公网访问地址（仅公网部署需要）
+## Step 2: Configure a Publicly Accessible Address (Public Deployments Only)
 
-**注意：此步骤仅适用于单模块公网部署的场景。**
+**Note: This step applies only to single-module deployments accessible over the public internet.**
 
-如果你的xiaozhi-server是公网部署（使用公网IP或域名），**必须**配置`server.vision_explain`参数，因为OTA固件下载地址会使用该配置的域名和端口。
+If `xiaozhi-server` is publicly deployed (using a public IP address or domain), you **must** configure `server.vision_explain`, because the OTA firmware download URL uses the domain and port from this setting.
 
-如果你是局域网部署，可以跳过此步骤。
+If your deployment is on a LAN, you can skip this step.
 
-### 为什么要配置这个参数？
+### Why Configure This Parameter?
 
-在单模块部署中，系统生成固件下载地址时，会使用`vision_explain`配置的域名和端口作为基础地址。如果不配置或配置错误，设备将无法访问固件下载地址。
+In a single-module deployment, the system uses the domain and port configured in `vision_explain` as the base URL when generating firmware download links. If this setting is missing or incorrect, the device cannot access the download URL.
 
-### 配置方法
+### Configuration
 
-打开`data/.config.yaml`文件，找到`server`配置段，设置`vision_explain`参数：
+Open `data/.config.yaml`, find the `server` section, and set `vision_explain`:
 
 ```yaml
 server:
-  vision_explain: http://你的域名或IP:端口号/mcp/vision/explain
+  vision_explain: http://your-domain-or-IP:port/mcp/vision/explain
 ```
 
-**配置示例：**
+**Examples:**
 
-局域网部署（默认）：
+LAN deployment (default):
 ```yaml
 server:
   vision_explain: http://192.168.1.100:8003/mcp/vision/explain
 ```
 
-公网域名部署：
+Public deployment with a domain:
 ```yaml
 server:
   vision_explain: http://yourdomain.com:8003/mcp/vision/explain
 ```
 
-### 注意事项
+### Notes
 
-- 域名或IP必须是设备能够访问的地址
-- 如果使用Docker部署，不能使用Docker内部地址（如127.0.0.1或localhost）
-- 如果你使用了nginx反向代理，请填写对外的地址和端口号，不是本项目运行的端口号
+- The domain or IP address must be reachable by the device.
+- For Docker deployments, do not use an internal Docker address such as `127.0.0.1` or `localhost`.
+- If you use an Nginx reverse proxy, enter its externally accessible address and port, not the port used by this project.
 
 
-## 常见问题
+## Troubleshooting
 
-### 1. 设备收不到固件更新
+### 1. The Device Does Not Receive a Firmware Update
 
-**可能原因和解决方法：**
+**Possible causes and solutions:**
 
-- 检查固件文件命名是否符合规则：`{型号}_{版本号}.bin`
-- 检查固件文件是否正确放置在`data/bin/`目录
-- 检查设备型号是否与固件文件名中的型号匹配
-- 检查固件版本号是否高于设备当前版本
-- 查看服务器日志，确认OTA请求是否正常处理
+- Check that the firmware filename follows the required format: `{device_model}_{version}.bin`.
+- Check that the firmware file is in the `data/bin/` directory.
+- Check that the device model matches the model in the filename.
+- Check that the firmware version is higher than the device's current version.
+- Check the server logs to confirm that the OTA request was processed successfully.
 
-### 2. 设备报告下载地址无法访问
+### 2. The Device Reports That the Download URL Is Unreachable
 
-**可能原因和解决方法：**
+**Possible causes and solutions:**
 
-- 检查`server.vision_explain`配置的域名或IP是否正确
-- 确认端口号配置正确（默认8003）
-- 如果是公网部署，确保设备能够访问该公网地址
-- 如果是Docker部署，确保不是使用了内部地址（127.0.0.1）
-- 检查防火墙是否开放了对应端口
-- 如果你使用了nginx反向代理，请填写对外的地址和端口号，不是本项目运行的端口号
+- Check that the domain or IP configured in `server.vision_explain` is correct.
+- Confirm that the port is correct (the default is 8003).
+- For a public deployment, ensure the device can access the public address.
+- For a Docker deployment, make sure you are not using an internal address such as `127.0.0.1`.
+- Check that the firewall allows traffic on the relevant port.
+- If you use an Nginx reverse proxy, enter its externally accessible address and port, not the port used by this project.
 
-### 3. 如何确认设备当前版本
+### 3. Check the Device's Current Version
 
-查看OTA请求日志，日志中会显示设备上报的版本号：
+Check the OTA request logs, which display the version reported by the device:
 
 ```
-[ota_handler] - 设备 AA:BB:CC:DD:EE:FF 固件已是最新: 1.6.6
+[ota_handler] - Device AA:BB:CC:DD:EE:FF firmware is up to date: 1.6.6
 ```
 
-### 4. 固件文件放置后没有生效
+### 4. The Firmware File Has Not Taken Effect
 
-系统有30秒的缓存时间（默认），可以：
-- 等待30秒后再让设备发起OTA请求
-- 重启xiaozhi-server服务
-- 调整`firmware_cache_ttl`配置为更短的时间
+The system caches firmware information for 30 seconds by default. You can:
+- Wait 30 seconds before having the device make another OTA request.
+- Restart the `xiaozhi-server` service.
+- Set a shorter time for `firmware_cache_ttl`.

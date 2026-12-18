@@ -1,105 +1,105 @@
-# get_news_from_newsnow 插件新闻源配置指南
+# Configuring News Sources for the `get_news_from_newsnow` Plugin
 
-## 概述
+## Overview
 
-`get_news_from_newsnow` 插件现在支持通过Web管理界面动态配置新闻源，不再需要修改代码。用户可以在智控台中为每个智能体配置不同的新闻源。
+The `get_news_from_newsnow` plugin now supports dynamically configuring news sources through the web management interface, so no code changes are needed. Users can configure different news sources for each agent in the control panel.
 
-## 配置方式
+## Configuration
 
-### 1. 通过Web管理界面配置（推荐）
+### 1. Configure through the web management interface (recommended)
 
-1. 登录智控台
-2. 进入"角色配置"页面
-3. 选择要配置的智能体
-4. 点击"编辑功能"按钮
-5. 在右侧参数配置区域找到"newsnow新闻聚合"插件
-6. 在"新闻源配置"字段中输入分号分隔的中文名称
+1. Sign in to the control panel.
+2. Open the "Role Configuration" page.
+3. Select the agent to configure.
+4. Click the "Edit Functions" button.
+5. Find the "newsnow News Aggregation" plugin in the parameter configuration panel on the right.
+6. Enter semicolon-separated source names in the "News Source Configuration" field. Use the exact names defined in `CHANNEL_MAP`.
 
-### 2. 配置文件方式
+### 2. Configure in a file
 
-在 `config.yaml` 中配置：
+Add the following to `config.yaml`:
 
 ```yaml
 plugins:
   get_news_from_newsnow:
     url: "https://newsnow.busiyi.world/api/s?id="
-    news_sources: "澎湃新闻;百度热搜;财联社;微博;抖音"
+    news_sources: "source_1;source_2"
 ```
 
-## 新闻源配置格式
+## News Source Format
 
-新闻源配置使用分号分隔的中文名称，格式为：
-
-```
-中文名称1;中文名称2;中文名称3
-```
-
-### 配置示例
+News sources are specified as names separated by semicolons, in this format:
 
 ```
-澎湃新闻;百度热搜;财联社;微博;抖音;知乎;36氪
+SourceName1;SourceName2;SourceName3
 ```
 
-## 支持的新闻源
-
-插件支持以下新闻源的中文名称：
-
-- 澎湃新闻
-- 百度热搜
-- 财联社
-- 微博
-- 抖音
-- 知乎
-- 36氪
-- 华尔街见闻
-- IT之家
-- 今日头条
-- 虎扑
-- 哔哩哔哩
-- 快手
-- 雪球
-- 格隆汇
-- 法布财经
-- 金十数据
-- 牛客
-- 少数派
-- 稀土掘金
-- 凤凰网
-- 虫部落
-- 联合早报
-- 酷安
-- 远景论坛
-- 参考消息
-- 卫星通讯社
-- 百度贴吧
-- 靠谱新闻
-- 以及更多...
-
-## 默认配置
-
-如果未配置新闻源，插件将使用以下默认配置：
+### Example
 
 ```
-澎湃新闻;百度热搜;财联社
+The Paper;Baidu Trending;CLS;Weibo;Douyin;Zhihu;36Kr
 ```
 
-## 使用说明
+## Supported News Sources
 
-1. **配置新闻源**：在Web界面或配置文件中设置新闻源的中文名称，用分号分隔
-2. **调用插件**：用户可以说"播报新闻"或"获取新闻"
-3. **指定新闻源**：用户可以说"播报澎湃新闻"或"获取百度热搜"
-4. **获取详情**：用户可以说"详细介绍这条新闻"
+The plugin supports the following news sources. The labels below are English translations for readability; configuration must use the exact names defined in `CHANNEL_MAP`:
 
-## 工作原理
+- The Paper
+- Baidu Trending
+- CLS
+- Weibo
+- Douyin
+- Zhihu
+- 36Kr
+- Wallstreetcn
+- IT Home
+- Toutiao
+- Hupu
+- Bilibili
+- Kuaishou
+- Xueqiu
+- Gelonghui
+- Fabu Finance
+- Jin10
+- Nowcoder
+- SSPAI
+- Juejin
+- Phoenix News
+- Chongbuluo
+- Lianhe Zaobao
+- Coolapk
+- Yuanjing Forum
+- Reference News
+- Sputnik News Agency
+- Baidu Tieba
+- Kaopu News
+- And more...
 
-1. 插件接受中文名称作为参数（如"澎湃新闻"）
-2. 根据配置的新闻源列表，将中文名称转换为对应的英文ID（如"thepaper"）
-3. 使用英文ID调用API获取新闻数据
-4. 返回新闻内容给用户
+## Default Configuration
 
-## 注意事项
+If no news sources are configured, the plugin uses these defaults:
 
-1. 配置的中文名称必须与 CHANNEL_MAP 中定义的名称完全一致
-2. 配置更改后需要重启服务或重新加载配置
-3. 如果配置的新闻源无效，插件会自动使用默认新闻源
-4. 多个新闻源之间使用英文分号(;)分隔，不要使用中文分号(；)
+```
+The Paper;Baidu Trending;CLS
+```
+
+## Usage
+
+1. **Configure news sources**: Set the source names in the web interface or configuration file, separated by semicolons.
+2. **Call the plugin**: Users can say "Read the news" or "Get the news."
+3. **Specify a source**: Users can say "Read The Paper news" or "Get Baidu Trending."
+4. **Get details**: Users can say "Tell me more about this news story."
+
+## How It Works
+
+1. The plugin accepts a source name as a parameter (for example, "source_1"; replace it with an exact name from `CHANNEL_MAP`).
+2. It converts the name to the corresponding English ID (such as "thepaper") based on the configured news source list.
+3. It calls the API with the English ID to retrieve news data.
+4. It returns the news content to the user.
+
+## Notes
+
+1. Source names in the configuration must exactly match the names defined in `CHANNEL_MAP`.
+2. Restart the service or reload the configuration after making changes.
+3. If a configured news source is invalid, the plugin automatically uses the default sources.
+4. Separate news sources with English semicolons (`;`), not Chinese semicolons (`；`).

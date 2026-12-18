@@ -1,66 +1,66 @@
 import BlockingQueue from '../../utils/blocking-queue.js?v=0207';
 import { log } from '../../utils/logger.js?v=0207';
 
-// 音频流播放上下文类：入队的是裸 PCM 帧（16bit 小端），无需解码
+// Audio stream playback context: queued data consists of raw PCM frames (16-bit little-endian), so no decoding is required.
 export class StreamingContext {
     constructor(audioContext, sampleRate, channels, minAudioDuration) {
         this.audioContext = audioContext;
 
-        // 音频参数
-        this.sampleRate = sampleRate;   // 服务端回显的下行采样率
+        // Audio parameters
+        this.sampleRate = sampleRate;   // Server-echoed downlink sample rate
         this.channels = channels;
         this.minAudioDuration = minAudioDuration;
 
-        // 初始化队列和状态
-        this.queue = [];          // 已转换的PCM队列。正在播放
-        this.activeQueue = new BlockingQueue(); // 已转换的PCM队列。准备播放
-        this.pendingAudioBufferQueue = [];  // 待处理的缓存队列
-        this.audioBufferQueue = new BlockingQueue();  // 缓存队列
-        this.playing = false;     // 是否正在播放
-        this.endOfStream = false; // 是否收到结束信号
-        this.source = null;       // 当前音频源
-        this.totalSamples = 0;    // 累积的总样本数
-        this.lastPlayTime = 0;    // 上次播放的时间戳
-        this.scheduledEndTime = 0; // 已调度音频的结束时间
+        // Initialize queues and state
+        this.queue = [];          // Converted PCM queue; currently playing
+        this.activeQueue = new BlockingQueue(); // Converted PCM queue; ready to play
+        this.pendingAudioBufferQueue = [];  // Buffer queue pending processing
+        this.audioBufferQueue = new BlockingQueue();  // Buffer queue
+        this.playing = false;     // Whether playback is active
+        this.endOfStream = false; // Whether the end signal has been received
+        this.source = null;       // Current audio source
+        this.totalSamples = 0;    // Total accumulated samples
+        this.lastPlayTime = 0;    // Timestamp of the previous playback
+        this.scheduledEndTime = 0; // End time of scheduled audio
 
-        // 初始化分析器节点（供Live2D使用）
+        // Initialize the analyser node (for Live2D).
         this.analyser = this.audioContext.createAnalyser();
         this.analyser.fftSize = 256;
     }
 
-    // 缓存音频数组
+    // Buffer the audio array.
     pushAudioBuffer(item) {
         this.audioBufferQueue.enqueue(...item);
     }
 
-    // 获取需要处理缓存队列，单线程：在audioBufferQueue一直更新的状态下不会出现安全问题
+    // Get the buffer queue to process. Single-threaded: safe while audioBufferQueue is continuously updated.
     async getPendingAudioBufferQueue() {
-        // 等待数据到达并获取
+        // Wait for data to arrive and retrieve it.
         const data = await this.audioBufferQueue.dequeue();
-        // 赋值给待处理队列
+        // Assign to the pending queue.
         this.pendingAudioBufferQueue = data;
     }
 
-    // 获取正在播放已转换的PCM队列，单线程：在activeQueue一直更新的状态下不会出现安全问题
+    // Get the converted PCM queue for playback. Single-threaded: safe while activeQueue is continuously updated.
     async getQueue(minSamples) {
         const num = minSamples - this.queue.length > 0 ? minSamples - this.queue.length : 1;
 
-        // 等待数据并获取
+        // Wait for data and retrieve it.
         const tempArray = await this.activeQueue.dequeue(num);
         this.queue.push(...tempArray);
     }
 
-    // 获取待处理帧数
+    // Get the number of frames pending processing.
     getPendingDecodeCount() {
         return this.audioBufferQueue.length + this.pendingAudioBufferQueue.length;
     }
 
-    // 获取待播放样本数（按 60ms 一帧折算）
+    // Get the number of samples pending playback (calculated as 60 ms per frame).
     getPendingPlayCount() {
-        // 计算已在队列中的样本
+        // Calculate the samples already in the queue.
         const queuedSamples = this.activeQueue.length + this.queue.length;
 
-        // 计算已调度但未播放的样本（在Web Audio缓冲区中）
+        // Calculate scheduled but unplayed samples (in the Web Audio buffer).
         let scheduledSamples = 0;
         if (this.playing && this.scheduledEndTime) {
             const currentTime = this.audioContext.currentTime;
@@ -73,41 +73,41 @@ export class StreamingContext {
         return Math.ceil(totalSamples / samplesPerFrame);
     }
 
-    // 清空所有音频缓冲
+    // Clear all audio buffers.
     clearAllBuffers() {
-        log('清空所有音频缓冲', 'info');
+        log('Clearing all audio buffers', 'info');
 
-        // 清空所有队列（使用clear方法保持对象引用）
+        // Clear all queues (use clear to preserve object references).
         this.audioBufferQueue.clear();
         this.pendingAudioBufferQueue = [];
         this.activeQueue.clear();
         this.queue = [];
 
-        // 停止当前播放的音频源
+        // Stop the current audio source.
         if (this.source) {
             try {
                 this.source.stop();
                 this.source.disconnect();
             } catch (e) {
-                // 忽略已经停止的错误
+                // Ignore errors if already stopped.
             }
             this.source = null;
         }
 
-        // 重置状态
+        // Reset the state.
         this.playing = false;
         this.scheduledEndTime = this.audioContext.currentTime;
         this.totalSamples = 0;
 
-        log('音频缓冲已清空', 'success');
+        log('Audio buffers cleared', 'success');
     }
 
-    // 获取分析器节点（供Live2D使用）
+    // Get the analyser node (for Live2D).
     getAnalyser() {
         return this.analyser;
     }
 
-    // 将裸 PCM 帧（16bit 小端）转换为 Float32 样本
+    // Convert raw PCM frames (16-bit little-endian) to Float32 samples.
     async decodePcmFrames() {
         while (true) {
             let sampleCount = 0;
@@ -118,14 +118,14 @@ export class StreamingContext {
                     Math.floor(frame.byteLength / 2)
                 );
                 for (let i = 0; i < int16Data.length; i++) {
-                    // 将[-32768,32767]范围转换为[-1,1]，统一使用32768.0避免不对称失真
+                    // Convert the range [-32768, 32767] to [-1, 1]; use 32768.0 consistently to avoid asymmetric distortion.
                     this.activeQueue.enqueue(int16Data[i] / 32768.0);
                 }
                 sampleCount += int16Data.length;
             }
 
             if (sampleCount === 0) {
-                        log('没有收到有效的PCM样本', 'debug');
+                        log('No valid PCM samples received', 'debug');
             }
             this.totalSamples += sampleCount;
 
@@ -133,21 +133,21 @@ export class StreamingContext {
         }
     }
 
-    // 开始播放音频
+    // Start audio playback.
     async startPlaying() {
-        this.scheduledEndTime = this.audioContext.currentTime; // 跟踪已调度音频的结束时间
+        this.scheduledEndTime = this.audioContext.currentTime; // Track the end time of scheduled audio.
 
         while (true) {
-            // 初始缓冲：等待足够的样本再开始播放
+            // Initial buffering: wait for enough samples before starting playback.
             const minSamples = this.sampleRate * this.minAudioDuration * 2;
             if (!this.playing && this.queue.length < minSamples) {
                 await this.getQueue(minSamples);
             }
             this.playing = true;
 
-            // 持续播放队列中的音频，每次播放一个小块
+            // Keep playing queued audio, one small chunk at a time.
             while (this.playing && this.queue.length > 0) {
-                // 每次播放120ms的音频（2帧）
+                // Play 120 ms of audio each time (2 frames).
                 const playDuration = 0.12;
                 const targetSamples = Math.floor(this.sampleRate * playDuration);
                 const actualSamples = Math.min(this.queue.length, targetSamples);
@@ -155,43 +155,43 @@ export class StreamingContext {
                 if (actualSamples === 0) break;
 
                 const currentSamples = this.queue.splice(0, actualSamples);
-                // 缓冲区按服务端采样率创建，AudioContext 会自动重采样
+                // Create the buffer at the server sample rate; AudioContext resamples automatically.
                 const audioBuffer = this.audioContext.createBuffer(this.channels, currentSamples.length, this.sampleRate);
                 audioBuffer.copyToChannel(new Float32Array(currentSamples), 0);
 
-                // 创建音频源
+                // Create the audio source.
                 this.source = this.audioContext.createBufferSource();
                 this.source.buffer = audioBuffer;
 
-                // 精确调度播放时间
+                // Schedule the playback time precisely.
                 const currentTime = this.audioContext.currentTime;
                 const startTime = Math.max(this.scheduledEndTime, currentTime);
 
-                // 连接到分析器和输出
+                // Connect to the analyser and output.
                 this.source.connect(this.analyser);
                 this.source.connect(this.audioContext.destination);
 
-                log(`调度播放 ${currentSamples.length} 个样本，约 ${(currentSamples.length / this.sampleRate).toFixed(2)} 秒`, 'debug');
+                log(`Scheduled ${currentSamples.length} samples for playback, about ${(currentSamples.length / this.sampleRate).toFixed(2)} seconds`, 'debug');
                 this.source.start(startTime);
 
-                // 更新下一个音频块的调度时间
+                // Update the scheduled time for the next audio chunk.
                 const duration = audioBuffer.duration;
                 this.scheduledEndTime = startTime + duration;
                 this.lastPlayTime = startTime;
 
-                // 如果队列中数据不足，等待新数据
+                // If there is not enough data in the queue, wait for more.
                 if (this.queue.length < targetSamples) {
                     break;
                 }
             }
 
-            // 等待新数据
+            // Wait for new data.
             await this.getQueue(minSamples);
         }
     }
 }
 
-// 创建streamingContext实例的工厂函数
+// Factory function to create a streamingContext instance.
 export function createStreamingContext(audioContext, sampleRate, channels, minAudioDuration) {
     return new StreamingContext(audioContext, sampleRate, channels, minAudioDuration);
 }

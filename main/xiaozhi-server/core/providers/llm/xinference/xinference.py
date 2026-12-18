@@ -14,7 +14,7 @@ class LLMProvider(LLMProviderBase):
             str(config.get("base_url") or "").strip() or "http://localhost:9997"
         ).rstrip("/")
         # Initialize OpenAI client with Xinference base URL
-        # 如果没有v1，增加v1
+        # Append v1 if it is missing.
         if not self.base_url.endswith("/v1"):
             self.base_url = f"{self.base_url}/v1"
 

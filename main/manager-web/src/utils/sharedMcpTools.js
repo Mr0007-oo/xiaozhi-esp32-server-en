@@ -1,4 +1,4 @@
-// 服务键来自 JSON，不能用继承属性查找；规范化顺序后可直接比较保存基线。
+// Service keys come from JSON and must not be looked up through inherited properties; normalize their order to compare against the saved baseline.
 export function normalizeSharedTools(value) {
   const policy = Object.create(null);
   if (value != null) {

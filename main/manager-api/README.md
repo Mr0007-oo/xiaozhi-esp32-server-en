@@ -1,27 +1,27 @@
-本文档是开发类文档，如需部署小智服务端，[点击这里查看部署教程](../../README.md#%E9%83%A8%E7%BD%B2%E6%96%87%E6%A1%A3)
+This is a development document. To deploy the Xiaozhi server, [see the deployment guide here](../../README.md#%E9%83%A8%E7%BD%B2%E6%96%87%E6%A1%A3).
 
-# 项目介绍
+# Project Overview
 
-manager-api 该项目基于SpringBoot框架开发。
+`manager-api` is developed using the Spring Boot framework.
 
-开发使用代码编辑器，导入项目时，选择`manager-api`文件夹作为项目目录
+Use a code editor for development. When importing the project, select the `manager-api` folder as the project directory.
 
-# 开发环境
+# Development Environment
 JDK 21
 Maven 3.8+
 MySQL 8.0+
 Redis 5.0+
 Vue 3.x
 
-# 接口文档
-启动后打开：http://localhost:8002/xiaozhi/doc.html
+# API Documentation
+After startup, open: http://localhost:8002/xiaozhi/doc.html
 
-# 跑测试
-测试分两种：纯单元测试，和要真连 MySQL、Redis 的集成测试（`DeviceTest`、`loginControllerTest`、`ModelConfigPersistenceTest`）。
+# Run Tests
+There are two types of tests: unit tests and integration tests that require live MySQL and Redis connections (`DeviceTest`, `loginControllerTest`, and `ModelConfigPersistenceTest`).
 
-集成测试需要先起好 MySQL 8 和 Redis 8。没起的时候这类测试整类跳过，不会让构建变红，日志里会写明缺的是哪个依赖。CI 上不一样：依赖连不上就直接让构建失败，不许跳过，免得门禁被悄悄掏空。
+Integration tests require MySQL 8 and Redis 8 to be running. If they are unavailable, the affected test classes are skipped so the build does not fail; the logs identify the missing dependency. CI behaves differently: if a dependency is unreachable, the build fails rather than skipping tests, preventing the checks from being silently bypassed.
 
-本地用 Docker 起这两个依赖：
+Start both dependencies locally with Docker:
 
 ```bash
 docker run -d --name xiaozhi-mysql -p 3306:3306 \
@@ -29,13 +29,13 @@ docker run -d --name xiaozhi-mysql -p 3306:3306 \
 docker run -d --name xiaozhi-redis -p 6379:6379 redis:8.0
 ```
 
-跑全部测试：
+Run all tests:
 
 ```bash
 mvn -B test -DskipTests=false
 ```
 
-只想编译、不跑测试：
+To build without running tests:
 
 ```bash
 mvn -B package -DskipTests=true

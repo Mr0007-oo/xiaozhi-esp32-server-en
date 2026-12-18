@@ -1,6 +1,6 @@
 <template>
   <el-drawer :visible.sync="dialogVisible" direction="rtl" size="80%" :wrapperClosable="false" :withHeader="false">
-    <!-- 自定义标题区域 -->
+    <!-- Custom title area -->
     <div class="custom-header">
       <div class="header-left">
         <h3 class="bold-title">{{ $t('functionDialog.title') }}</h3>
@@ -9,7 +9,7 @@
     </div>
 
     <div class="function-manager">
-      <!-- 左侧：未选功能 -->
+      <!-- Left: unselected features -->
       <div class="function-column">
         <div class="column-header">
           <h4 class="column-title">{{ $t('functionDialog.unselectedFunctions') }}</h4>
@@ -34,7 +34,7 @@
         </div>
       </div>
 
-      <!-- 中间：已选功能 -->
+      <!-- Center: selected features -->
       <div class="function-column">
         <div class="column-header">
           <h4 class="column-title">{{ $t('functionDialog.selectedFunctions') }}</h4>
@@ -59,14 +59,14 @@
         </div>
       </div>
 
-      <!-- 右侧：参数配置 -->
+      <!-- Right: parameter configuration -->
       <div class="params-column">
         <h4 v-if="currentFunction" class="column-title">
           {{ $t('functionDialog.paramConfig') }} - {{ currentFunction.name }}
         </h4>
         <div v-if="currentFunction" class="params-container">
           <el-form :model="currentFunction" class="param-form">
-            <!-- 遍历 fieldsMeta，而不是 params 的 keys -->
+            <!-- Iterate over fieldsMeta rather than the keys in params -->
             <div v-if="currentFunction.fieldsMeta.length == 0">
               <el-empty :description="currentFunction.name + $t('functionDialog.noNeedToConfig')" />
             </div>
@@ -83,7 +83,7 @@
                 @change="val => handleParamChange(currentFunction, field.key, val)" />
 
               <!-- JSON -->
-              <el-input v-else-if="field.type === 'json'" type="textarea" :rows="6" placeholder="请输入合法的 JSON"
+              <el-input v-else-if="field.type === 'json'" type="textarea" :rows="6" placeholder="Enter valid JSON"
                 v-model="textCache[field.key]" @blur="flushJson(field)" />
 
               <!-- number -->
@@ -105,7 +105,7 @@
       </div>
     </div>
 
-    <!-- MCP区域 -->
+    <!-- MCP area -->
     <div class="mcp-access-point" v-if="sharedDisabledTools !== null || featureStatus.mcpAccessPoint">
       <el-tabs v-model="mcpTab" @input="loadEndpointTab">
         <el-tab-pane v-if="sharedDisabledTools !== null" name="shared" :label="$t('functionDialog.sharedServices')" lazy>
@@ -113,7 +113,7 @@
         </el-tab-pane>
         <el-tab-pane v-if="featureStatus.mcpAccessPoint" name="endpoint" :label="$t('functionDialog.mcpAccessPoint')">
       <div class="mcp-container">
-        <!-- 左侧区域：上方接入点地址，下方接入状态与刷新 -->
+        <!-- Left section: endpoint address at the top, connection status and refresh below -->
         <div class="mcp-left">
           <div class="mcp-header">
             <h3 class="bold-title">{{ $t('functionDialog.mcpAccessPoint') }}</h3>
@@ -147,7 +147,7 @@
           </div>
         </div>
 
-        <!-- 右侧区域：已发现工具与逐项勾选（勾选只改草稿，不写配置） -->
+        <!-- Right section: discovered tools and individual checkboxes (selection only updates the draft, not the configuration) -->
         <div class="mcp-right">
           <div class="mcp-header">
             <h3 class="bold-title">{{ $t('functionDialog.discoveredTools') }}</h3>
@@ -210,7 +210,7 @@ export default {
       required: true
     },
     sharedDisabledTools: { type: Object, default: null },
-    // 角色已保存的MCP接入点禁用集合（原始工具名）
+    // Disabled MCP endpoint tools saved for the role (original tool names)
     mcpDisabledTools: {
       type: Array,
       default: () => []
@@ -224,7 +224,7 @@ export default {
       currentFunction: null,
       modifiedFunctions: {},
       tempFunctions: {},
-      // 添加一个标志位来跟踪是否已经保存
+      // Add a flag to track whether changes have been saved
       hasSaved: false,
       loading: false,
 
@@ -232,13 +232,13 @@ export default {
       sharedToolsDraft: this.sharedDisabledTools,
       mcpUrl: "",
       mcpVisit: 0,
-      // idle 表示本次打开尚未发现；unknown 表示已经查过但没有工具。
+      // idle means discovery has not run during this opening; unknown means it ran but found no tools.
       mcpStatus: 'idle',
       mcpTools: [],
-      // 本次抽屉编辑的禁用集合草稿（原始工具名，允许含暂未发现的名称）
+      // Draft disabled tools edited in this drawer (original names; may include names not currently discovered)
       disabledToolsDraft: [],
 
-      // 功能状态
+      // Feature status
       featureStatus: {
         mcpAccessPoint: false,
         addressBook: false
@@ -248,7 +248,7 @@ export default {
   computed: {
     selectedList() {
       const list = this.allFunctions.filter(f => this.selectedNames.includes(f.name));
-      // 如果通讯录功能未启用，过滤掉设备呼叫设备插件
+      // Filter out the device-call-device plugin if the address book feature is disabled
       if (!this.featureStatus.addressBook) {
         return list.filter(f => f.providerCode !== 'call_device');
       }
@@ -256,7 +256,7 @@ export default {
     },
     unselected() {
       const list = this.allFunctions.filter(f => !this.selectedNames.includes(f.name));
-      // 如果通讯录功能未启用，过滤掉设备呼叫设备插件
+      // Filter out the device-call-device plugin if the address book feature is disabled
       if (!this.featureStatus.addressBook) {
         return list.filter(f => f.providerCode !== 'call_device');
       }
@@ -281,7 +281,7 @@ export default {
   watch: {
     currentFunction(newFn) {
       if (!newFn) return;
-      // 对每个字段，如果是 array 或 json，就在 textCache 里生成初始字符串
+      // For each array or JSON field, create an initial string in textCache
       newFn.fieldsMeta.forEach(f => {
         const v = newFn.params[f.key];
         if (f.type === 'array') {
@@ -307,14 +307,14 @@ export default {
         this.disabledToolsDraft = [...this.mcpDisabledTools];
         this.sharedToolsDraft = this.sharedDisabledTools;
         this.mcpTab = this.sharedDisabledTools === null ? 'endpoint' : 'shared';
-        // 加载功能状态（需要在初始化选中态之前）
+        // Load feature status before initializing the selected state
         await this.loadFeatureStatus();
         if (visit !== this.mcpVisit || !this.value) return;
 
-        // 对话框打开时，初始化选中态
+        // Initialize the selected state when the dialog opens
         this.selectedNames = this.functions.map(f => f.name);
 
-        // 如果通讯录功能未启用，从已选列表中移除设备呼叫设备插件
+        // Remove the device-call-device plugin from the selected list if the address book feature is disabled
         if (!this.featureStatus.addressBook) {
           this.selectedNames = this.selectedNames.filter(name => {
             const func = this.allFunctions.find(f => f.name === name);
@@ -322,15 +322,15 @@ export default {
           });
         }
 
-        // 把后端传来的 this.functions（带 params）merge 到 allFunctions 上
+        // Merge this.functions from the backend (including params) into allFunctions
         this.functions.forEach(saved => {
           const idx = this.allFunctions.findIndex(f => f.name === saved.name);
           if (idx >= 0) {
-            // 保留用户之前在 saved.params 上的改动
+            // Preserve the user's previous changes to saved.params
             this.allFunctions[idx].params = { ...saved.params };
           }
         });
-        // 右侧默认指向第一个
+        // Default the right side to the first item
         this.currentFunction = this.selectedList[0] || null;
 
         this.loading = false;
@@ -343,10 +343,10 @@ export default {
   },
   methods: {
     /**
-     * 加载功能状态
+     * Load feature status
      */
     async loadFeatureStatus() {
-      // 确保featureManager已初始化完成
+      // Ensure featureManager has finished initializing
       await featureManager.waitForInitialization();
 
       const config = featureManager.getConfig();
@@ -359,7 +359,7 @@ export default {
     copyUrl() {
       const textarea = document.createElement('textarea');
       textarea.value = this.mcpUrl;
-      textarea.style.position = 'fixed';  // 防止页面滚动
+      textarea.style.position = 'fixed';  // Prevent page scrolling
       document.body.appendChild(textarea);
       textarea.select();
 
@@ -371,8 +371,8 @@ export default {
           this.$message.error(this.$t('functionDialog.copyFailed'));
         }
       } catch (err) {
-        this.$message.error('复制失败，请手动复制');
-        console.error('复制失败:', err);
+        this.$message.error('Copy failed. Please copy manually.');
+        console.error('Copy failed:', err);
       } finally {
         document.body.removeChild(textarea);
       }
@@ -383,7 +383,7 @@ export default {
       this.loadMcpAddress();
       this.loadMcpTools();
     },
-    // 加载MCP接入点地址
+    // Load the MCP endpoint address
     loadMcpAddress() {
       const visit = this.mcpVisit;
       Api.agent.getAgentMcpAccessAddress(this.agentId, (res) => {
@@ -392,12 +392,12 @@ export default {
           this.mcpUrl = res.data.data || "";
         } else {
           this.mcpUrl = res.data.msg;
-          console.error('获取MCP地址失败:', res.data.msg);
+          console.error('Failed to get MCP address:', res.data.msg);
         }
       });
     },
 
-    // 加载MCP工具列表：只更新发现结果与状态，不覆盖未保存的勾选草稿
+    // Load the MCP tool list: update only discovery results and status without overwriting the unsaved selection draft
     loadMcpTools() {
       if (this.mcpStatus === 'loading') return;
       const visit = this.mcpVisit;
@@ -418,7 +418,7 @@ export default {
       }, onFailure);
     },
 
-    // 工具是否在禁用草稿中（按原始名，区分大小写）
+    // Check whether a tool is in the disabled draft (original names are case-sensitive)
     isDisabled(tool) {
       return this.disabledToolsDraft.includes(tool);
     },
@@ -432,7 +432,7 @@ export default {
       this.disabledToolsDraft = [...disabled];
     },
 
-    // 勾选只改变编辑草稿：勾选移出禁用集合，取消加入
+    // Selection changes only the edit draft: checking removes a tool from the disabled set; unchecking adds it
     toggleTool(tool, checked) {
       if (checked) {
         this.disabledToolsDraft = this.disabledToolsDraft.filter(name => name !== tool);
@@ -506,7 +506,7 @@ export default {
     closeDialog() {
       this.tempFunctions = {};
       this.selectedNames = this.functions.map(f => f.name);
-      // 取消编辑：丢弃本次抽屉的禁用集合草稿
+      // Cancel editing: discard this drawer's disabled-set draft
       this.disabledToolsDraft = [...this.mcpDisabledTools];
       this.currentFunction = null;
       this.dialogVisible = false;
@@ -533,17 +533,17 @@ export default {
         }
       });
 
-      // 如果通讯录功能未启用，自动取消已选的设备呼叫设备插件
+      // Automatically deselect the device-call-device plugin if the address book feature is disabled
       if (!this.featureStatus.addressBook) {
         selected = selected.filter(f => f.providerCode !== 'call_device');
       }
 
       this.$emit('update-functions', selected);
-      // 把完整禁用集合草稿交回角色页（不从本页未勾选项重建，允许含暂未发现的名称）
+      // Pass the complete disabled-set draft back to the role page (do not rebuild from unchecked items here; undiscovered names are allowed)
       this.$emit('update-mcp-disabled-tools', [...this.disabledToolsDraft]);
       if (this.sharedToolsDraft !== null) this.$emit('update-shared-tools', this.sharedToolsDraft);
       this.dialogVisible = false;
-      // 通知父组件对话框已关闭且已保存
+      // Notify the parent component that the dialog has closed and changes have been saved
       this.$emit('dialog-closed', true);
     },
     fieldRemark(field) {
@@ -903,23 +903,23 @@ export default {
 
     &.disconnected {
       background-color: #909399;
-      /* 灰色 - 未连接 */
+      /* Gray - disconnected */
     }
 
     &.connected {
       background-color: #67C23A;
-      /* 绿色 - 已连接 */
+      /* Green - connected */
     }
 
     &.loading {
       background-color: #E6A23C;
-      /* 橙色 - 加载中 */
+      /* Orange - loading */
       animation: pulse 1.5s infinite;
     }
 
     &.failed {
       background-color: #F56C6C;
-      /* 红色 - 获取失败 */
+      /* Red - failed to retrieve */
     }
   }
 

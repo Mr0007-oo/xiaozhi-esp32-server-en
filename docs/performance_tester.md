@@ -1,41 +1,41 @@
-# 语音识别、流式语音识别、大语言模型、非流式语音合成、流式语音合成、视觉模型的性能测试工具使用指南
+# Performance Testing Guide for ASR, Streaming ASR, LLMs, Non-Streaming TTS, Streaming TTS, and Vision Models
 
-0.先装依赖（在仓库根目录执行）
+0. Install dependencies first (run from the repository root)
 ```
 cd main/xiaozhi-server
 pip install -r requirements.txt
 ```
-测试脚本要 import `yaml`、`aiohttp`、`tabulate`，少一个都起不来。`tabulate` 不在 requirements.txt 里，是 `edge-tts` 间接带进来的。
+The test script imports `yaml`, `aiohttp`, and `tabulate`; it will not start if any of them are missing. `tabulate` is not listed in requirements.txt; it is installed indirectly by `edge-tts`.
 
-1.在main/xiaozhi-server目录下创建data目录
-2.在data目录下创建.config.yaml文件
-3.在data/.config.yaml中，写入你的语音识别、流式语音识别、大语言模型、非流式语音合成、流式语音合成、视觉模型的参数
-例如：
+1. Create a `data` directory under `main/xiaozhi-server`.
+2. Create a `.config.yaml` file in the `data` directory.
+3. Add your ASR, streaming ASR, LLM, non-streaming TTS, streaming TTS, and vision model settings to `data/.config.yaml`.
+For example:
 ```
 LLM:
   ChatGLMLLM:
-    # 定义LLM API类型
+    # Define the LLM API type
     type: openai
-    # glm-4-flash 是免费的，但是还是需要注册填写api_key的
-    # 可在这里找到你的api key https://bigmodel.cn/usercenter/proj-mgmt/apikeys
+    # glm-4-flash is free, but you still need to register and provide an api_key
+    # Find your API key here: https://bigmodel.cn/usercenter/proj-mgmt/apikeys
     model_name: glm-4-flash
     url: https://open.bigmodel.cn/api/paas/v4/
-    api_key: 你的chat-glm web key
+    api_key: your-chat-glm-web-key
 
 TTS:
   EdgeTTS:
-    # 定义TTS API类型
+    # Define the TTS API type
     type: edge
     voice: zh-CN-XiaoxiaoNeural
 
 VLLM:
   ChatGLMVLLM:
-    # 定义视觉模型API类型
+    # Define the vision model API type
     type: openai
-    # glm-4v-flash 是智谱的视觉模型，需要在智谱平台申请api_key
+    # glm-4v-flash is Zhipu's vision model; request an api_key on the Zhipu platform
     model_name: glm-4v-flash
     url: https://open.bigmodel.cn/api/paas/v4/
-    api_key: 你的api_key
+    api_key: your-api-key
 
 ASR:
   FunASR:
@@ -43,30 +43,30 @@ ASR:
     model_dir: models/SenseVoiceSmall
     language: auto
 ```
-4.在main/xiaozhi-server目录下运行performance_tester.py: 
+4. Run `performance_tester.py` from the `main/xiaozhi-server` directory:
 ```
 python performance_tester.py
 ```
 
-## 几点说明
+## Notes
 
-- 脚本第一行提示的 `docs/performance_tester.md` 就是本文档，它在仓库根目录的 `docs/` 下；脚本本身在 `main/xiaozhi-server/` 目录里跑，两处不是一个目录。
-- LLM、VLLM、非流式语音合成这三项会把 `config.yaml` 和 `data/.config.yaml` 两份配置合并起来再遍历，所以实际会测**所有配好 api_key 的供应器**，不只是你在 `.config.yaml` 里写的那一个；api_key 还是占位符的会被跳过。
-- 非流式的语音识别这一项读配置的方式和别的不一样：它自己扫 `data/` 目录下的 `*.config.yaml`，只取其中的 `ASR` 段，**不会**用 `config.yaml` 里的默认值。想测语音识别，就得把供应器写进 `data/.config.yaml`。
-- 流式语音识别读的是合并后的配置，固定测 `DoubaoStreamASR`、`Qwen3ASRFlash`、`XunfeiStreamASR` 这三家。`config.yaml` 里这三项带的 key 是占位符，要在 `data/.config.yaml` 的 `ASR` 段里填上自己的 key 才会测出延迟。
-- 视觉模型的配置写在 `data/.config.yaml` 的 `VLLM:` 段里，这段**不能只写一个空键**：写空的话合并后整段是空的，这项测试会直接跳过、什么都不测。
-- 流式语音合成一次会跑这些供应器：
+- The `docs/performance_tester.md` path mentioned on the first line of the script refers to this document in the repository's `docs/` directory. The script itself runs from `main/xiaozhi-server/`; these are different directories.
+- The LLM, VLLM, and non-streaming TTS tests merge `config.yaml` with `data/.config.yaml` before iterating, so they test **all providers with configured api_keys**, not just the one in `.config.yaml`. Providers with placeholder api_keys are skipped.
+- Non-streaming ASR reads configuration differently: it scans `*.config.yaml` files in `data/` and reads only their `ASR` sections. It **does not** use defaults from `config.yaml`. To test ASR, add the provider to `data/.config.yaml`.
+- Streaming ASR uses the merged configuration and always tests `DoubaoStreamASR`, `Qwen3ASRFlash`, and `XunfeiStreamASR`. Their keys in `config.yaml` are placeholders; add your own keys under `ASR` in `data/.config.yaml` to measure latency.
+- Configure vision models in the `VLLM:` section of `data/.config.yaml`. **Do not leave this section as an empty key**: after merging, the entire section will be empty and the test will be skipped.
+- Each streaming TTS run tests these providers:
 
-| 供应器 | 说明 |
+| Provider | Description |
 |---|---|
-| `AliyunStreamTTS` | 阿里云流式 TTS，无条件调用 |
-| `HuoshanDoubleStreamTTS` | 火山引擎流式 TTS，无条件调用 |
-| `PaddleSpeechTTS` | PaddleSpeech 流式 TTS，无条件调用 |
-| `IndexStreamTTS` | IndexStream 流式 TTS，无条件调用 |
-| `LinkeraiTTS` | `config.yaml` 的 TTS 段里没有这个供应器，默认不测、整项跳过；要测得自己在 `.config.yaml` 里补上 |
-| `AliBLTTS` | 阿里百炼流式 TTS，默认就会测：判断读的是合并后的配置，`config.yaml` 里本来就带着这一项 |
-| `XunFeiTTS` | 讯飞流式 TTS，同上，默认就会测 |
+| `AliyunStreamTTS` | Aliyun streaming TTS; always invoked |
+| `HuoshanDoubleStreamTTS` | Volcengine streaming TTS; always invoked |
+| `PaddleSpeechTTS` | PaddleSpeech streaming TTS; always invoked |
+| `IndexStreamTTS` | IndexStream streaming TTS; always invoked |
+| `LinkeraiTTS` | This provider is not in the `TTS` section of `config.yaml`, so it is skipped by default. Add it to `.config.yaml` to test it. |
+| `AliBLTTS` | Alibaba Cloud Bailian streaming TTS; tested by default because it is included in `config.yaml`, which is part of the merged configuration. |
+| `XunFeiTTS` | iFlytek streaming TTS; tested by default as above. |
 
-`AliBLTTS` 和 `XunFeiTTS` 这两项默认带的 key 是占位符，不在 `.config.yaml` 里换成自己的 key 就会报失败；想直接跳过，把这两项在 `.config.yaml` 里写成空的（键名下面不填内容）就行。
+The default keys for `AliBLTTS` and `XunFeiTTS` are placeholders. Unless you replace them with your own keys in `.config.yaml`, these tests will fail. To skip them, leave their entries empty in `.config.yaml` (with no values under the keys).
 
-标了「无条件调用」的这几个（`AliyunStreamTTS`、`HuoshanDoubleStreamTTS`、`PaddleSpeechTTS`、`IndexStreamTTS`），供应器缺失或被清空时，那一项会报错，错误被测试方法内部的异常处理吃掉，这一项被记成失败 —— 结果表里会多出一行失败记录，但不影响其它项。带守卫的那几家（`AliBLTTS`、`XunFeiTTS`、`LinkeraiTTS`）是整项跳过：没配就不报错、结果表里也不会有这一行。
+For the providers marked “always invoked” (`AliyunStreamTTS`, `HuoshanDoubleStreamTTS`, `PaddleSpeechTTS`, and `IndexStreamTTS`), a missing or empty configuration causes an error. The test method catches it and records a failure, adding a failed row to the results table without affecting other tests. The guarded providers (`AliBLTTS`, `XunFeiTTS`, and `LinkeraiTTS`) are skipped entirely when unconfigured, with no error or results-table row.

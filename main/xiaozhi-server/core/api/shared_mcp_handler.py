@@ -1,4 +1,4 @@
-"""仅供 manager-api 查询共享 MCP 的服务键或工具原名，不提供 tools/call。"""
+"""For manager-api to query shared MCP service keys or original tool names only; tools/call is not provided."""
 import asyncio
 import hashlib
 import hmac
@@ -40,7 +40,7 @@ class SharedMcpHandler:
                     raise ValueError('Incomplete tools/list')
                 return web.json_response(sorted({tool.name for tool in client.tools}))
             except Exception:
-                # SDK 异常可能包含上游地址或凭据，不传给页面。
+                # SDK exceptions may contain upstream addresses or credentials; do not expose them to the page.
                 raise web.HTTPServiceUnavailable(text='Shared MCP discovery failed') from None
             finally:
                 await client.cleanup()

@@ -88,7 +88,7 @@ test('model navigation keeps its scrollable layout declarations', () => {
   assert.match(itemStyles, /flex-shrink:\s*0;/);
   assert.match(wrapperStyles, /height:\s*calc\([^)]*vh[^)]*\)/);
 
-  // 断言只取第一条同名规则，后面再补一条就能盖掉上面三条，必须挡住
+  // Assert that only the first matching rule is used; a later duplicate could override the earlier rules and must be prevented
   assert.equal(
     (modelConfigSource.match(/\.nav-panel\s*\{/g) || []).length,
     1,
@@ -99,7 +99,7 @@ test('model navigation keeps its scrollable layout declarations', () => {
     1,
     'model menu items should keep a single rule',
   );
-  // 复合选择器特异性更高，能直接盖掉可滚属性
+  // Composite selectors have higher specificity and can override the scrollable property
   assert.equal(
     (modelConfigSource.match(/\.nav-panel[.:\[#][^{}]*\{/g) || []).length,
     0,
@@ -118,8 +118,8 @@ test('model navigation keeps its scrollable layout declarations', () => {
     })
     .filter((selector) => selector && !selector.startsWith('@'));
 
-  // 上面几条挡不住带伪类的后代选择器（.nav-panel .el-menu-item:hover），
-  // 它特异性一样更高，照样能盖掉可滚属性，所以把 nav 相关的选择器逐条列出来核对
+  // The checks above do not catch descendant selectors with pseudo-classes (such as .nav-panel .el-menu-item:hover).
+  // They also have higher specificity and can override the scrollable property, so verify each navigation selector individually.
   assert.deepEqual(
     ruleSelectors.filter((selector) => selector.includes('.nav-panel')).sort(),
     [

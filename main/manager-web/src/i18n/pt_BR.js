@@ -714,8 +714,8 @@ export default {
   'common.copyAddress': 'Copiar endereço',
 
   // Troca de idioma
-  'language.zhCN': '中文简体',
-  'language.zhTW': '中文繁體',
+  'language.zhCN': 'Simplified Chinese',
+  'language.zhTW': 'Traditional Chinese',
   'language.en': 'English',
   'language.de': 'Deutsch',
   'language.vi': 'Tiếng Việt',

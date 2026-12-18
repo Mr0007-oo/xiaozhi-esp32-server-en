@@ -8,7 +8,7 @@ from core.handle.textMessageType import TextMessageType
 
 
 class HelloTextMessageHandler(TextMessageHandler):
-    """Hello消息处理器"""
+    """Handler for hello messages."""
 
     @property
     def message_type(self) -> TextMessageType:

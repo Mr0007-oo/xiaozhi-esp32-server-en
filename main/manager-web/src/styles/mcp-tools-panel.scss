@@ -3,7 +3,7 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   grid-auto-rows: minmax(0, 1fr);
   gap: 24px;
-  // 两个页签共用可视高度，切换或加载工具时不移动标签栏。
+  // Both tabs share the visible height so switching tabs or loading tools does not move the tab bar.
   height: clamp(240px, 36vh, 280px);
   padding-bottom: 50px;
 

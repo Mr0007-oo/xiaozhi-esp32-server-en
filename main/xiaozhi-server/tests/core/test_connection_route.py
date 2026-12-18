@@ -1,4 +1,4 @@
-"""消息路由：hello 不能被绑定门禁拦下，其余消息仍受门禁保护"""
+"""Message routing: hello bypasses the binding gate; all other messages remain protected."""
 
 import asyncio
 import json
@@ -23,7 +23,7 @@ class _FakeLogger:
 def _conn(monkeypatch):
     conn = ConnectionHandler.__new__(ConnectionHandler)
     conn.logger = _FakeLogger()
-    conn.bind_completed_event = asyncio.Event()  # 未 set：模拟私有配置尚未返回
+    conn.bind_completed_event = asyncio.Event()  # Unset: simulate private configuration not yet received.
     conn.need_bind = False
     conn.audio_format = "opus"
     conn.discarded = []
@@ -41,7 +41,7 @@ def _conn(monkeypatch):
 
 
 def test_hello_bypasses_bind_gate(monkeypatch):
-    """设备 hello 先于私有配置到达时也要应答，否则设备等满 10s 判超时"""
+    """Reply to device hello even if it arrives before private configuration, or the device will time out after 10 seconds."""
     conn = _conn(monkeypatch)
     hello = json.dumps({"type": "hello", "audio_params": {"format": "opus"}})
 

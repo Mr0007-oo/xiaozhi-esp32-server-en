@@ -1,54 +1,54 @@
-# 基于虾哥编译好的固件配置自定义服务器
+# Configure a Custom Server in Firmware Built by Xia Ge
 
-## 第1步 确认版本
-烧录虾哥已经编译好的[1.6.1版本以上固件](https://github.com/78/xiaozhi-esp32/releases)
+## Step 1: Check the Version
+Flash firmware version [1.6.1 or later](https://github.com/78/xiaozhi-esp32/releases) built by Xia Ge.
 
-## 第2步 准备你的ota地址
-如果你按照教程使用的是全模块部署，就应该会有ota地址。
+## Step 2: Prepare Your OTA URL
+If you followed the guide for a full-module deployment, you should have an OTA URL.
 
-此刻，请你用浏览器打开你的ota地址，例如我的ota地址
+Open your OTA URL in a browser. For example, my OTA URL is:
 ```
 https://2662r3426b.vicp.fun/xiaozhi/ota/
 ```
 
-如果显示“OTA接口运行正常，websocket集群数量：X”。那就往下。
+If the page displays “The OTA endpoint is running normally. WebSocket cluster count: X”, continue.
 
-如果显示“OTA接口运行不正常”，大概是你还没在`智控台`配置`Websocket`地址。那就：
+If the page displays “The OTA endpoint is not running normally”, you may not have configured the `WebSocket` URL in the `control panel`. In that case:
 
-- 1、使用超级管理员登录智控台
+- 1. Sign in to the control panel as a super administrator.
 
-- 2、顶部菜单点击`参数管理`
+- 2. Click `Parameter Management` in the top menu.
 
-- 3、在列表中找到`server.websocket`项目，输入你的`Websocket`地址。例如我的就是
+- 3. Find `server.websocket` in the list and enter your `WebSocket` URL. For example, mine is:
 
 ```
 wss://2662r3426b.vicp.fun/xiaozhi/v1/
 ```
 
-配置完后，再使用浏览器刷新你的ota接口地址，看看是不是正常了。如果还不正常就，就再次确认一下Websocket是否正常启动，是否配置了Websocket地址。
+After configuring it, refresh your OTA endpoint in the browser to check that it is working. If not, verify that WebSocket started successfully and that its URL is configured.
 
-## 第3步 进入配网模式
-进入机器的配网模式，在页面顶部，点击“高级选项”，在里面输入你服务器的`ota`地址，点击保存。重启设备
-![请参考-OTA地址设置](../docs/images/firmware-setting-ota.png)
+## Step 3: Enter Network Configuration Mode
+Put the device into network configuration mode. At the top of the page, click “Advanced Options”, enter your server's `ota` URL, and click Save. Restart the device.
+![OTA URL setting reference](../docs/images/firmware-setting-ota.png)
 
-## 第4步 唤醒小智，查看日志输出
+## Step 4: Wake Xiaozhi and Check the Logs
 
-唤醒小智，看看日志是不是正常输出。
+Wake Xiaozhi and check that the logs are being output as expected.
 
 
-## 常见问题
-以下是一些常见问题，供参考：
+## Frequently Asked Questions
+Here are some common questions:
 
-[1、为什么我说的话，小智识别出来很多韩文、日文、英文](./FAQ.md)
+[1. Why does Xiaozhi recognize my speech as Korean, Japanese, or English?](./FAQ.md)
 
-[2、为什么会出现“TTS 任务出错 文件不存在”？](./FAQ.md)
+[2. Why does "TTS task error: file not found" appear?](./FAQ.md)
 
-[3、TTS 经常失败，经常超时](./FAQ.md)
+[3. Why does TTS often fail or time out?](./FAQ.md)
 
-[4、使用Wifi能连接自建服务器，但是4G模式却接不上](./FAQ.md)
+[4. Why can I connect to my self-hosted server over Wi-Fi but not over 4G?](./FAQ.md)
 
-[5、如何提高小智对话响应速度？](./FAQ.md)
+[5. How can I improve Xiaozhi's response time?](./FAQ.md)
 
-[6、我说话很慢，停顿时小智老是抢话](./FAQ.md)
+[6. Why does Xiaozhi interrupt me when I speak slowly or pause?](./FAQ.md)
 
-[7、我想通过小智控制电灯、空调、远程开关机等操作](./FAQ.md)
+[7. How can I use Xiaozhi to control lights, air conditioning, and remote power on/off?](./FAQ.md)

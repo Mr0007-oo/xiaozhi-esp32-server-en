@@ -13,12 +13,12 @@ const props = withDefaults(defineProps<Props>(), {
   agentId: 'default',
 })
 
-// 接收props
+// Receive props
 interface Props {
   agentId?: string
 }
 
-// 获取屏幕边界到安全区域距离
+// Get the distance from the screen edge to the safe area
 let safeAreaInsets: any
 let systemInfo: any
 
@@ -39,7 +39,7 @@ systemInfo = uni.getSystemInfoSync()
 safeAreaInsets = systemInfo.safeAreaInsets
 // #endif
 
-// 聊天会话数据
+// Chat session data
 const sessionList = ref<ChatSession[]>([])
 const loadingPage = ref(0)
 const loading = computed(() => loadingPage.value === 1)
@@ -50,7 +50,7 @@ const pageSize = 10
 let latestRequest = 0
 let pendingLoadMore = false
 
-// 使用传入的智能体ID
+// Use the provided agent ID
 const currentAgentId = computed(() => {
   return props.agentId
 })
@@ -61,14 +61,14 @@ function refreshedSessions(first: ChatSessionsResponse) {
   if (!last || previous.length <= pageSize || total.value === null || first.total < total.value)
     return first.list
 
-  // 首页最后一条仍在原首页且没有新消息，才能接上它后面的旧记录。
+  // Only append older records if the last item on the original first page is still there and no new messages have arrived.
   const old = previous.slice(0, pageSize).find(row => row.sessionId === last.sessionId)
   if (!old || old.chatCount !== last.chatCount || old.createdAtTimestamp !== last.createdAtTimestamp)
     return first.list
 
   const ids = new Set(first.list.map(row => row.sessionId))
   const merged = first.list.concat(previous.filter(row => !ids.has(row.sessionId)))
-  // 保留已展开的页数。最后一页未满时，不能用不完整的中间页继续翻页。
+  // Preserve the number of pages already expanded. If the last page is not full, do not continue pagination with an incomplete intermediate page.
   const count = Math.min(first.total, Math.ceil(previous.length / pageSize) * pageSize)
   return merged.length < count ? first.list : merged.slice(0, count)
 }
@@ -84,7 +84,7 @@ async function loadChatSessions(page: number) {
   const request = ++latestRequest
   loadingPage.value = page
   try {
-    // 检查是否有当前选中的智能体
+    // Check whether an agent is currently selected.
     if (!currentAgentId.value) {
       console.warn(t('chatHistory.noSelectedAgent'))
       sessionList.value = []
@@ -105,7 +105,7 @@ async function loadChatSessions(page: number) {
       sessionList.value.push(...response.list)
     }
     else {
-      // 翻页时顺序发生变化。先更新首页，再重读一次目标页，避免把旧页拼到新首页后漏掉会话。
+      // The order may change during pagination. Update the first page, then reread the target page to avoid missing sessions when combining old pages with the new first page.
       const first = await fetchPage(1)
       if (request !== latestRequest)
         return
@@ -142,7 +142,7 @@ function refresh() {
   return loadChatSessions(1)
 }
 
-// 暴露给父组件的加载更多方法
+// Expose the load more method to the parent component
 async function loadMore() {
   if (loading.value) {
     pendingLoadMore = true
@@ -152,7 +152,7 @@ async function loadMore() {
     await loadChatSessions(Math.floor(sessionList.value.length / pageSize) + 1)
 }
 
-// 格式化时间
+// Format time
 function formatTime(timestamp: number | string, legacyText?: string) {
   const date = parseDateTime(timestamp, legacyText)
   if (!date) {
@@ -162,31 +162,31 @@ function formatTime(timestamp: number | string, legacyText?: string) {
   const now = new Date()
   const diff = now.getTime() - date.getTime()
 
-  // 小于1分钟
+  // Less than 1 minute
   if (diff < 60000)
     return t('chatHistory.justNow')
 
-  // 小于1小时
+  // Less than 1 hour
   if (diff < 3600000)
     return t('chatHistory.minutesAgo', { minutes: Math.floor(diff / 60000) })
 
-  // 小于1天（24小时）
+  // Less than 1 day (24 hours)
   if (diff < 86400000)
     return t('chatHistory.hoursAgo', { hours: Math.floor(diff / 3600000) })
 
-  // 小于7天
+  // Less than 7 days
   if (diff < 604800000) {
     const days = Math.floor(diff / 86400000)
     return t('chatHistory.daysAgo', { days })
   }
 
-  // 超过7天，显示具体日期
+  // More than 7 days; display the specific date.
   const year = date.getFullYear()
   const month = String(date.getMonth() + 1).padStart(2, '0')
   const day = String(date.getDate()).padStart(2, '0')
   const currentYear = now.getFullYear()
 
-  // 如果是当前年份，不显示年份
+  // Do not display the year if it is the current year.
   if (year === currentYear) {
     return `${month}-${day}`
   }
@@ -194,7 +194,7 @@ function formatTime(timestamp: number | string, legacyText?: string) {
   return `${year}-${month}-${day}`
 }
 
-// 进入聊天详情
+// Open chat details
 function goToChatDetail(session: ChatSession) {
   uni.navigateTo({
     url: `/pages/chat-history/detail?sessionId=${session.sessionId}&agentId=${currentAgentId.value}`,
@@ -203,7 +203,7 @@ function goToChatDetail(session: ChatSession) {
 
 onMounted(refresh)
 
-// 切换标签会销毁列表，但 uni-app 仍可能在页面返回时调用旧的 onShow。
+// Switching tabs destroys the list, but uni-app may still call the old onShow when returning to the page.
 onUnmounted(() => {
   latestRequest++
   pendingLoadMore = false
@@ -217,7 +217,7 @@ onShow(() => {
   }
 })
 
-// 暴露方法给父组件
+// Expose methods to the parent component
 defineExpose({
   refresh,
   loadMore,
@@ -226,7 +226,7 @@ defineExpose({
 
 <template>
   <view class="chat-history-container" style="background: #f5f7fb; min-height: 100%;">
-    <!-- 加载状态 -->
+    <!-- Loading state -->
     <view v-if="loading && sessionList.length === 0" class="loading-container">
       <wd-loading color="#336cff" />
       <text class="loading-text">
@@ -234,9 +234,9 @@ defineExpose({
       </text>
     </view>
 
-    <!-- 会话列表 -->
+    <!-- Session list -->
     <view v-else-if="sessionList.length > 0" class="session-container">
-      <!-- 聊天会话列表 -->
+      <!-- Chat session list -->
       <view class="session-list">
         <view
           v-for="session in sessionList"
@@ -265,7 +265,7 @@ defineExpose({
         </view>
       </view>
 
-      <!-- 加载更多状态 -->
+      <!-- Load more state -->
       <view v-if="loadingMore" class="loading-more">
         <wd-loading color="#336cff" size="24" />
         <text class="loading-more-text">
@@ -273,7 +273,7 @@ defineExpose({
         </text>
       </view>
 
-      <!-- 没有更多数据 -->
+      <!-- No more data -->
       <view v-else-if="!hasMore && sessionList.length > 0" class="no-more">
         <text class="no-more-text">
           {{ t('chatHistory.noMoreData') }}
@@ -281,7 +281,7 @@ defineExpose({
       </view>
     </view>
 
-    <!-- 空状态 -->
+    <!-- Empty state -->
     <view v-else-if="!loading" class="empty-state">
       <wd-icon name="chat" custom-class="empty-icon" />
       <text class="empty-text">

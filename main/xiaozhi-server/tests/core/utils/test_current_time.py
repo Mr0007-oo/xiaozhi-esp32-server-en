@@ -52,6 +52,6 @@ def test_get_current_time_info_returns_four_tuple():
 
 @freeze_time("2026-09-02 10:30:00")
 def test_get_current_lunar_date_contains_year():
-    """cnlunar should produce a string containing 年 character."""
+    """cnlunar should produce a string containing the Chinese year character."""
     lunar = current_time.get_current_lunar_date()
     assert "年" in lunar

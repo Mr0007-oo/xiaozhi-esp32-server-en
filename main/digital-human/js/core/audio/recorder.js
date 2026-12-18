@@ -1,4 +1,4 @@
-// Audio recording module（上行纯 PCM：16k 单声道，直接发裸流）
+// Audio recording module (raw PCM uplink: 16 kHz mono, sent as a raw stream).
 import { log } from '../../utils/logger.js?v=0207';
 import { getAudioPlayer } from './player.js?v=0207';
 
@@ -7,7 +7,7 @@ export class AudioRecorder {
     constructor() {
         this.isRecording = false;
         this.audioContext = null;
-        this.ownsContext = false; // 自建上下文，stop 时需 close
+        this.ownsContext = false; // Close the context on stop if self-created.
         this.audioProcessor = null;
         this.audioProcessorType = null;
         this.audioSource = null;
@@ -86,18 +86,18 @@ export class AudioRecorder {
                         this.processPCMBuffer(event.data.buffer);
                     }
                 };
-                log('使用AudioWorklet处理音频', 'success');
+                log('Using AudioWorklet to process audio', 'success');
                 const silent = this.audioContext.createGain();
                 silent.gain.value = 0;
                 audioProcessor.connect(silent);
                 silent.connect(this.audioContext.destination);
                 return { node: audioProcessor, type: 'worklet' };
             } else {
-                log('AudioWorklet不可用，使用ScriptProcessorNode作为后备方案', 'warning');
+                log('AudioWorklet is unavailable; using ScriptProcessorNode as a fallback', 'warning');
                 return this.createScriptProcessor();
             }
         } catch (error) {
-            log(`创建音频处理器失败: ${error.message}，尝试后备方案`, 'error');
+            log(`Failed to create audio processor: ${error.message}; trying fallback`, 'error');
             return this.createScriptProcessor();
         }
     }
@@ -120,34 +120,34 @@ export class AudioRecorder {
             silent.gain.value = 0;
             scriptProcessor.connect(silent);
             silent.connect(this.audioContext.destination);
-            log('使用ScriptProcessorNode作为后备方案成功', 'warning');
+            log('Using ScriptProcessorNode as a fallback succeeded', 'warning');
             return { node: scriptProcessor, type: 'processor' };
         } catch (fallbackError) {
-            log(`后备方案也失败: ${fallbackError.message}`, 'error');
+            log(`Fallback also failed: ${fallbackError.message}`, 'error');
             return null;
         }
     }
 
     // Process PCM buffer data
     processPCMBuffer(buffer) {
-        // stop 后 worklet 尾帧仍需发完
+        // Send the final Worklet frame even after stop.
         const newBuffer = new Int16Array(this.pcmDataBuffer.length + buffer.length);
         newBuffer.set(this.pcmDataBuffer);
         newBuffer.set(buffer, this.pcmDataBuffer.length);
         this.pcmDataBuffer = newBuffer;
-        const samplesPerFrame = 960;  // 16k 下 60ms 一帧
+        const samplesPerFrame = 960;  // One 60 ms frame at 16 kHz
         while (this.pcmDataBuffer.length >= samplesPerFrame) {
             const frameData = this.pcmDataBuffer.slice(0, samplesPerFrame);
             this.pcmDataBuffer = this.pcmDataBuffer.slice(samplesPerFrame);
             this.sendPcmFrame(frameData);
         }
-        // 尾帧剩余直接发完
+        // Send the remaining samples in the final frame directly.
         if (!this.isRecording && this.pcmDataBuffer.length > 0) {
             this.flushPcmBuffer();
         }
     }
 
-    // 发送裸 PCM 帧（16bit 小端）
+    // Send raw PCM frames (16-bit little-endian).
     sendPcmFrame(pcmData) {
         if (!this.websocket || this.websocket.readyState !== WebSocket.OPEN) {
             return;
@@ -155,11 +155,11 @@ export class AudioRecorder {
         try {
             this.websocket.send(pcmData.buffer);
         } catch (error) {
-            log(`WebSocket发送错误: ${error.message}`, 'error');
+            log(`WebSocket send error: ${error.message}`, 'error');
         }
     }
 
-    // 发送残留数据
+    // Send remaining data.
     flushPcmBuffer() {
         if (this.pcmDataBuffer.length > 0) {
             this.sendPcmFrame(this.pcmDataBuffer);
@@ -167,7 +167,7 @@ export class AudioRecorder {
         }
     }
 
-    // 释放采集链；播放上下文不关闭
+    // Release the capture chain; do not close the playback context.
     _releaseCapture() {
         if (this.audioProcessor) {
             this.audioProcessor.disconnect();
@@ -189,7 +189,7 @@ export class AudioRecorder {
         if (this.isRecording) return false;
         let stream = null;
         try {
-            log('请至少录制1-2秒音频以确保收集足够的数据', 'info');
+            log('Record for at least 1–2 seconds to ensure enough data is captured', 'info');
             stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, sampleRate: 16000, channelCount: 1 } });
             this.audioContext = this.getAudioContext();
             if (this.audioContext.state === 'suspended') {
@@ -197,7 +197,7 @@ export class AudioRecorder {
             }
             const processorResult = await this.createAudioProcessor();
             if (!processorResult) {
-                log('无法创建音频处理器', 'error');
+                log('Unable to create audio processor', 'error');
                 stream.getTracks().forEach(track => track.stop());
                 this._releaseCapture();
                 return false;
@@ -213,9 +213,9 @@ export class AudioRecorder {
             }
             // Send listening start message
             if (this.websocket && this.websocket.readyState === WebSocket.OPEN) {
-                log(`已发送录音开始消息`, 'info');
+                log(`Sent recording start message`, 'info');
             } else {
-                log('WebSocket未连接，无法发送开始消息', 'error');
+                log('WebSocket is not connected; unable to send start message', 'error');
                 this.isRecording = false;
                 stream.getTracks().forEach(track => track.stop());
                 this._releaseCapture();
@@ -233,10 +233,10 @@ export class AudioRecorder {
                     this.onRecordingStart(recordingSeconds);
                 }
             }, 100);
-            log('已开始PCM直接录音', 'success');
+            log('Started direct PCM recording', 'success');
             return true;
         } catch (error) {
-            log(`直接录音启动错误: ${error.message}`, 'error');
+            log(`Direct recording start error: ${error.message}`, 'error');
             this.isRecording = false;
             if (stream) {
                 stream.getTracks().forEach(track => track.stop());
@@ -255,12 +255,12 @@ export class AudioRecorder {
                 this.audioProcessor.port.postMessage({ command: 'stop' });
             }
             this._releaseCapture();
-            // 发送残留数据（PCM 无结束信号，断句由服务端 VAD 判定）
+            // Send remaining data (PCM has no end signal; the server VAD detects utterance boundaries).
             this.flushPcmBuffer();
-            log('已停止PCM直接录音', 'success');
+            log('Stopped direct PCM recording', 'success');
             return true;
         } catch (error) {
-            log(`直接录音停止错误: ${error.message}`, 'error');
+            log(`Direct recording stop error: ${error.message}`, 'error');
             return false;
         }
     }
@@ -284,7 +284,7 @@ export function getAudioRecorder() {
 export async function checkMicrophoneAvailability() {
     // Check if browser supports getUserMedia API
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        log('浏览器不支持getUserMedia API', 'warning');
+        log('Browser does not support the getUserMedia API', 'warning');
         return false;
     }
     try {
@@ -292,10 +292,10 @@ export async function checkMicrophoneAvailability() {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, sampleRate: 16000, channelCount: 1 } });
         // Immediately stop all tracks to release microphone
         stream.getTracks().forEach(track => track.stop());
-        log('麦克风可用性检查成功', 'success');
+        log('Microphone availability check succeeded', 'success');
         return true;
     } catch (error) {
-        log(`麦克风不可用: ${error.message}`, 'warning');
+        log(`Microphone is unavailable: ${error.message}`, 'warning');
         return false;
     }
 }

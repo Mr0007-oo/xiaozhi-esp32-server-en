@@ -1,4 +1,4 @@
-"""工具执行器基类定义"""
+"""Base tool executor definitions."""
 
 from abc import ABC, abstractmethod
 from typing import Dict, Any
@@ -7,21 +7,21 @@ from plugins_func.register import ActionResponse
 
 
 class ToolExecutor(ABC):
-    """工具执行器抽象基类"""
+    """Abstract base class for tool executors."""
 
     @abstractmethod
     async def execute(
         self, conn, tool_name: str, arguments: Dict[str, Any], speaker=None
     ) -> ActionResponse:
-        """执行工具调用。speaker: 可选的说话人身份快照。"""
+        """Execute a tool call. speaker: Optional snapshot of the speaker's identity."""
         pass
 
     @abstractmethod
     def get_tools(self) -> Dict[str, ToolDefinition]:
-        """获取该执行器管理的所有工具"""
+        """Get all tools managed by this executor."""
         pass
 
     @abstractmethod
     def has_tool(self, tool_name: str) -> bool:
-        """检查是否有指定工具"""
+        """Check whether the specified tool is available."""
         pass

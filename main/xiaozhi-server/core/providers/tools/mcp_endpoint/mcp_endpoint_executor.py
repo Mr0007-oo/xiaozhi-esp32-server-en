@@ -27,11 +27,11 @@ class MCPEndpointExecutor(ToolExecutor):
             self._policy_failed = True
             self._disabled_tools = frozenset()
             logger.bind(tag=TAG).warning(
-                f"MCP接入点禁用策略加载失败，对该来源整体关闭: {e}"
+                f"Failed to load MCP endpoint disable policy; disabling the entire source: {e}"
             )
 
     def _original_name(self, tool_name: str) -> str:
-        """把模型可见名还原为 tools/list 原始名（禁用策略按原始名匹配）"""
+        """Restore model-visible names to the original tools/list names (disable policy matches original names)."""
         client = getattr(self.conn, "mcp_endpoint_client", None)
         if client is not None:
             return client.name_mapping.get(tool_name, tool_name)

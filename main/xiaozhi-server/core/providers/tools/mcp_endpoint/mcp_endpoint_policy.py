@@ -19,7 +19,7 @@ def load_disabled_tools(config) -> frozenset:
     :raises MCPEndpointPolicyError: 配置缺失或字段损坏，无法确认策略
     """
     if not isinstance(config, dict):
-        raise MCPEndpointPolicyError("连接配置缺失，无法确认禁用策略")
+        raise MCPEndpointPolicyError("Connection configuration is missing; cannot verify the disable policy.")
     raw = config.get("mcp_endpoint_disabled_tools")
     if raw is None:
         # 旧版管理端未下发该字段，按空集合兼容

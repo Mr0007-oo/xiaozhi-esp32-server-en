@@ -1,17 +1,17 @@
-# tabbar 说明
+# Tab Bar Guide
 
-`tabbar` 分为 `4 种` 情况：
+There are `4` types of `tabbar`:
 
-- 0 `无 tabbar`，只有一个页面入口，底部无 `tabbar` 显示；常用语临时活动页。
-- 1 `原生 tabbar`，使用 `switchTab` 切换 tabbar，`tabbar` 页面有缓存。
-  - 优势：原生自带的 tabbar，最先渲染，有缓存。
-  - 劣势：只能使用 2 组图片来切换选中和非选中状态，修改颜色只能重新换图片（或者用 iconfont）。
-- 2 `有缓存自定义 tabbar`，使用 `switchTab` 切换 tabbar，`tabbar` 页面有缓存。使用了第三方 UI 库的 `tabbar` 组件，并隐藏了原生 `tabbar` 的显示。
-  - 优势：可以随意配置自己想要的 `svg icon`，切换字体颜色方便。有缓存。可以实现各种花里胡哨的动效等。
-  - 劣势：首次点击 tabbar 会闪烁。
-- 3 `无缓存自定义 tabbar`，使用 `navigateTo` 切换 `tabbar`，`tabbar` 页面无缓存。使用了第三方 UI 库的 `tabbar` 组件。
-  - 优势：可以随意配置自己想要的 svg icon，切换字体颜色方便。可以实现各种花里胡哨的动效等。
-  - 劣势：首次点击 `tabbar` 会闪烁，无缓存。
+- 0 `No tabbar`: Only one page entry; no `tabbar` is displayed at the bottom. Commonly used for temporary campaign pages.
+- 1 `Native tabbar`: Use `switchTab` to switch tabs; `tabbar` pages are cached.
+  - Advantages: The built-in native tabbar renders first and is cached.
+  - Disadvantages: Only two image sets can be used to switch between selected and unselected states. To change colors, the images must be replaced (or use iconfont).
+- 2 `Custom tabbar with cache`: Use `switchTab` to switch tabs; `tabbar` pages are cached. Uses a third-party UI library's `tabbar` component and hides the native `tabbar`.
+  - Advantages: Configure any desired `svg icon`; changing icon colors is easy. Pages are cached, and various animations can be implemented.
+  - Disadvantages: The first tabbar click may flicker.
+- 3 `Custom tabbar without cache`: Use `navigateTo` to switch tabs; `tabbar` pages are not cached. Uses a third-party UI library's `tabbar` component.
+  - Advantages: Configure any desired svg icon; changing icon colors is easy, and various animations can be implemented.
+  - Disadvantages: The first `tabbar` click may flicker, and pages are not cached.
 
 
-> 注意：花里胡哨的效果需要自己实现，本模版不提供。
+> Note: You must implement these effects yourself; this template does not provide them.

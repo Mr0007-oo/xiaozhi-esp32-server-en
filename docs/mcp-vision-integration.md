@@ -1,24 +1,24 @@
-# 视觉模型使用指南
-本教程分为两部分：
-- 第一部分：单模块运行xiaozhi-server开启视觉模型
-- 第二部分：全模块运行时，如何开启视觉模型
+# Vision Model Guide
+This guide has two parts:
+- Part 1: Enable vision models in a single-module `xiaozhi-server` deployment
+- Part 2: Enable vision models in a full-module deployment
 
-开启视觉模型前，你需要准备三件事：
-- 你需要准备一台带摄像头的设备，而且这台设备已经在虾哥仓库里，实现了调用摄像头功能。例如`立创·实战派ESP32-S3开发板`
-- 你设备固件的版本升级到1.6.6及以上
-- 你已经成功跑通基础对话模块
+Before enabling vision models, prepare the following:
+- A device with a camera and camera-call functionality implemented in Xia Ge's repository, such as the `Lichuang Shizhanpai ESP32-S3 development board`.
+- Device firmware version 1.6.6 or later.
+- A working basic conversation module.
 
-## 单模块运行xiaozhi-server开启视觉模型
+## Enable Vision Models in a Single-Module `xiaozhi-server` Deployment
 
-### 第一步确认网络
-由于视觉模型会默认启动8003端口。
+### Step 1: Check the Network
+Vision models use port 8003 by default.
 
-如果你是docker运行，请确认一下你的`docker-compose.yml`是否放了`8003`端口，如果没有就更新最新的`docker-compose.yml`文件
+For Docker deployments, check whether `8003` is listed in `docker-compose.yml`. If not, update to the latest `docker-compose.yml`.
 
-如果你是源码运行，确认防火墙是否放行`8003`端口
+For source deployments, confirm that the firewall allows traffic on port `8003`.
 
-### 第二步选择你的视觉模型
-打开你的`data/.config.yaml`文件，设置你的`selected_module.VLLM`设置为某个视觉模型。目前我们已经支持`openai`类型接口的视觉模型。`ChatGLMVLLM`就是其中一款兼容`openai`的模型。
+### Step 2: Select a Vision Model
+Open `data/.config.yaml` and set `selected_module.VLLM` to a vision model. The project currently supports vision models with an `openai`-type API; `ChatGLMVLLM` is one such compatible model.
 
 ```
 selected_module:
@@ -31,141 +31,141 @@ selected_module:
   Intent: ..
 ```
 
-假设我们使用`ChatGLMVLLM`作为视觉模型，那我们需要先登录[智谱AI](https://bigmodel.cn/usercenter/proj-mgmt/apikeys)网站，申请密钥。如果你之前已经申请过了密钥，可以复用这个密钥。
+If you use `ChatGLMVLLM` as the vision model, first sign in to [Zhipu AI](https://bigmodel.cn/usercenter/proj-mgmt/apikeys) and obtain an API key. You can reuse an existing key.
 
-在你的配置文件中，增加这个配置，如果已经有了这个配置，就设置好你的api_key。
+Add the following to your configuration file, or set your `api_key` if the entry already exists:
 
 ```
 VLLM:
   ChatGLMVLLM:
-    api_key: 你的api_key
+    api_key: your-api-key
 ```
 
-### 第三步启动xiaozhi-server服务
-如果你是源码，就输入命令启动
+### Step 3: Start the `xiaozhi-server` Service
+For a source deployment, start the service with:
 ```
 python app.py
 ```
-如果你是docker运行，就重启容器
+For a Docker deployment, restart the container:
 ```
 docker restart xiaozhi-esp32-server
 ```
 
-启动后会输出以下内容的日志。
+After startup, the logs should look similar to this:
 
 ```
-2025-06-01 **** - OTA接口是           http://192.168.4.7:8003/xiaozhi/ota/
-2025-06-01 **** - 视觉分析接口是        http://192.168.4.7:8003/mcp/vision/explain
-2025-06-01 **** - Websocket地址是       ws://192.168.4.7:8000/xiaozhi/v1/
-2025-06-01 **** - =======上面的地址是websocket协议地址，请勿用浏览器访问=======
-2025-06-01 **** - 如想测试websocket请启动digital-human模块，打开浏览器交互测试
+2025-06-01 **** - OTA endpoint:           http://192.168.4.7:8003/xiaozhi/ota/
+2025-06-01 **** - Vision analysis endpoint:        http://192.168.4.7:8003/mcp/vision/explain
+2025-06-01 **** - WebSocket address:       ws://192.168.4.7:8000/xiaozhi/v1/
+2025-06-01 **** - =======The address above uses the WebSocket protocol; do not open it in a browser=======
+2025-06-01 **** - To test WebSocket, start the digital-human module and use the browser-based interactive test
 2025-06-01 **** - =============================================================
 ```
 
-启动后，使用使用浏览器打开日志里`视觉分析接口`连接。看看输出了什么？如果你是linux,没有浏览器，你可以执行这个命令：
+After startup, open the `Vision analysis endpoint` URL from the logs in a browser. What does it return? If you are on Linux without a browser, run:
 ```
-curl -i 你的视觉分析接口
-```
-
-正常来说会这样显示
-```
-MCP Vision 接口运行正常，视觉解释接口地址是：http://xxxx:8003/mcp/vision/explain
+curl -i your-vision-analysis-endpoint
 ```
 
-请注意，如果你是公网部署，或者docker部署，一定要改一下你的`data/.config.yaml`里这个配置
+The response should look like this:
+```
+MCP Vision interface is working. Vision explanation endpoint: http://xxxx:8003/mcp/vision/explain
+```
+
+For a public or Docker deployment, make sure to update this setting in `data/.config.yaml`:
 ```
 server:
-  vision_explain: http://你的ip或者域名:端口号/mcp/vision/explain
+  vision_explain: http://your-ip-or-domain:port/mcp/vision/explain
 ```
 
-为什么呢？因为视觉解释接口需要下发到设备，如果你的地址是局域网地址，或者是docker内部地址，设备是无法访问的。
+The vision explanation endpoint is sent to the device. The device cannot access a LAN-only address or an internal Docker address.
 
-假设你的公网地址是`111.111.111.111`，那么`vision_explain`应该这么配
+For example, if your public IP address is `111.111.111.111`, set `vision_explain` as follows:
 
 ```
 server:
   vision_explain: http://111.111.111.111:8003/mcp/vision/explain
 ```
 
-如果你的MCP Vision 接口运行正常，且你也试着用浏览器访问正常打开下发的`视觉解释接口地址`，请继续下一步
+If the MCP Vision endpoint is running and you can open the configured `vision explanation endpoint` in a browser, continue to the next step.
 
-### 第四步 设备唤醒开启
+### Step 4: Wake the Device and Enable the Camera
 
-对设备说“请打开摄像头，说你你看到了什么”
+Tell the device, "Open the camera and tell me what you see."
 
-留意xiaozhi-server的日志输出，看看有没有报错。
+Check the `xiaozhi-server` logs for errors.
 
 
-## 全模块运行时，如何开启视觉模型
+## Enable Vision Models in a Full-Module Deployment
 
-### 第一步 确认网络
-由于视觉模型会默认启动8003端口。
+### Step 1: Check the Network
+Vision models use port 8003 by default.
 
-如果你是docker运行，请确认一下你的`docker-compose_all.yml`是否映射了`8003`端口，如果没有就更新最新的`docker-compose_all.yml`文件
+For Docker deployments, check whether `8003` is mapped in `docker-compose_all.yml`. If not, update to the latest `docker-compose_all.yml`.
 
-如果你是源码运行，确认防火墙是否放行`8003`端口
+For source deployments, confirm that the firewall allows traffic on port `8003`.
 
-### 第二步 确认你配置文件
+### Step 2: Check Your Configuration File
 
-打开你的`data/.config.yaml`文件，确认一下你的配置文件的结构，是否和`data/config_from_api.yaml`一样。如果不一样，或缺少某项，请补齐。
+Open `data/.config.yaml` and check whether its structure matches `data/config_from_api.yaml`. If not, or if any settings are missing, add them.
 
-### 第三步 配置视觉模型密钥
+### Step 3: Configure the Vision Model API Key
 
-那我们需要先登录[智谱AI](https://bigmodel.cn/usercenter/proj-mgmt/apikeys)网站，申请密钥。如果你之前已经申请过了密钥，可以复用这个密钥。
+First sign in to [Zhipu AI](https://bigmodel.cn/usercenter/proj-mgmt/apikeys) and obtain an API key. You can reuse an existing key.
 
-登录`智控台`，顶部菜单点击`模型配置`，在左侧栏点击`视觉大语言模型`，找到`VLLM_ChatGLMVLLM`，点击修改按钮，在弹框中，在`API密钥`输入你密钥，点击保存。
+Sign in to the `control panel`, click `Model Configuration` in the top menu, then click `Vision Large Language Models` in the left sidebar. Find `VLLM_ChatGLMVLLM`, click **Edit**, enter your key in `API Key`, and save.
 
-保存成功后，去到你需要测试的智能体哪里，点击`配置角色`，在打开的内容里，查看`视觉大语言模型(VLLM)`是否选择了刚才的视觉模型。点击保存。
+After saving, open the agent you want to test and click `Configure Role`. Check that `Vision Large Language Model (VLLM)` is set to the model you just configured, then save.
 
-### 第三步 启动xiaozhi-server模块
-如果你是源码，就输入命令启动
+### Step 4: Start the `xiaozhi-server` Module
+For a source deployment, start the service with:
 ```
 python app.py
 ```
-如果你是docker运行，就重启容器
+For a Docker deployment, restart the container:
 ```
 docker restart xiaozhi-esp32-server
 ```
 
-启动后会输出以下内容的日志。
+After startup, the logs should look similar to this:
 
 ```
-2025-06-01 **** - 视觉分析接口是        http://192.168.4.7:8003/mcp/vision/explain
-2025-06-01 **** - Websocket地址是       ws://192.168.4.7:8000/xiaozhi/v1/
-2025-06-01 **** - =======上面的地址是websocket协议地址，请勿用浏览器访问=======
-2025-06-01 **** - 如想测试websocket请启动digital-human模块，打开浏览器交互测试
+2025-06-01 **** - Vision analysis endpoint:        http://192.168.4.7:8003/mcp/vision/explain
+2025-06-01 **** - WebSocket address:       ws://192.168.4.7:8000/xiaozhi/v1/
+2025-06-01 **** - =======The address above uses the WebSocket protocol; do not open it in a browser=======
+2025-06-01 **** - To test WebSocket, start the digital-human module and use the browser-based interactive test
 2025-06-01 **** - =============================================================
 ```
 
-启动后，使用使用浏览器打开日志里`视觉分析接口`连接。看看输出了什么？如果你是linux,没有浏览器，你可以执行这个命令：
+After startup, open the `Vision analysis endpoint` URL from the logs in a browser. What does it return? If you are on Linux without a browser, run:
 ```
-curl -i 你的视觉分析接口
-```
-
-正常来说会这样显示
-```
-MCP Vision 接口运行正常，视觉解释接口地址是：http://xxxx:8003/mcp/vision/explain
+curl -i your-vision-analysis-endpoint
 ```
 
-请注意，如果你是公网部署，或者docker部署，一定要改一下你的`data/.config.yaml`里这个配置
+The response should look like this:
+```
+MCP Vision interface is working. Vision explanation endpoint: http://xxxx:8003/mcp/vision/explain
+```
+
+For a public or Docker deployment, make sure to update this setting in `data/.config.yaml`:
 ```
 server:
-  vision_explain: http://你的ip或者域名:端口号/mcp/vision/explain
+  vision_explain: http://your-ip-or-domain:port/mcp/vision/explain
 ```
 
-为什么呢？因为视觉解释接口需要下发到设备，如果你的地址是局域网地址，或者是docker内部地址，设备是无法访问的。
+The vision explanation endpoint is sent to the device. The device cannot access a LAN-only address or an internal Docker address.
 
-假设你的公网地址是`111.111.111.111`，那么`vision_explain`应该这么配
+For example, if your public IP address is `111.111.111.111`, set `vision_explain` as follows:
 
 ```
 server:
   vision_explain: http://111.111.111.111:8003/mcp/vision/explain
 ```
 
-如果你的MCP Vision 接口运行正常，且你也试着用浏览器访问正常打开下发的`视觉解释接口地址`，请继续下一步
+If the MCP Vision endpoint is running and you can open the configured `vision explanation endpoint` in a browser, continue to the next step.
 
-### 第四步 设备唤醒开启
+### Step 5: Wake the Device and Enable the Camera
 
-对设备说“请打开摄像头，说你你看到了什么”
+Tell the device, "Open the camera and tell me what you see."
 
-留意xiaozhi-server的日志输出，看看有没有报错。
+Check the `xiaozhi-server` logs for errors.

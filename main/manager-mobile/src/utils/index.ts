@@ -5,13 +5,14 @@ import { isMpWeixin } from './platform'
 import { ensureSecureRandomReady } from './secure-random'
 
 /**
- * 获取 sm2 模块（确保密码学安全随机源已就绪）。
+ * Get the sm2 module (ensuring the cryptographically secure random source is ready).
  *
- * sm-crypto >= 0.5.0（CVE-2026-73567 修复）强制要求 crypto.getRandomValues。
- * 小程序等环境没有该 API，项目中通过 pnpm patch（patches/sm-crypto@0.5.8.patch）
- * 将 sm-crypto 的熵池初始化推迟到首次取随机字节时，并由 secure-random.ts 提供
- * 垫片。因此小程序端首次调用 sm2 前必须 await 本方法，用 wx.getRandomValues
- * 预热真随机缓冲池；浏览器 / Node 等原生支持 globalThis.crypto 的环境立即就绪。
+ * sm-crypto >= 0.5.0 (fixing CVE-2026-73567) requires crypto.getRandomValues.
+ * Environments such as mini programs lack this API. A pnpm patch (patches/sm-crypto@0.5.8.patch)
+ * defers sm-crypto entropy pool initialization until random bytes are first requested, while
+ * secure-random.ts provides the shim. Therefore, mini programs must await this method before
+ * the first sm2 call to warm the random byte pool with wx.getRandomValues. Browsers, Node, and
+ * other environments with native globalThis.crypto are ready immediately.
  */
 async function getSm2(): Promise<typeof smCrypto.sm2> {
   await ensureSecureRandomReady()
@@ -19,12 +20,12 @@ async function getSm2(): Promise<typeof smCrypto.sm2> {
 }
 
 /**
- * 运行时服务端地址覆盖存储键
+ * Storage key for the runtime server address override
  */
 export const SERVER_BASE_URL_OVERRIDE_KEY = 'server_base_url_override'
 
 /**
- * 设置/清除/获取 运行时覆盖的服务端地址
+ * Set, clear, or get the runtime server address override
  */
 export function setServerBaseUrlOverride(url: string) {
   uni.setStorageSync(SERVER_BASE_URL_OVERRIDE_KEY, url)
@@ -40,17 +41,18 @@ export function getServerBaseUrlOverride(): string | null {
 }
 
 export function getLastPage() {
-  // getCurrentPages() 至少有1个元素，所以不再额外判断
+  // getCurrentPages() always has at least one element, so no additional check is needed.
   // const lastPage = getCurrentPages().at(-1)
-  // 上面那个在低版本安卓中打包会报错，所以改用下面这个【虽然我加了 src/interceptions/prototype.ts，但依然报错】
+  // The above fails when building on older Android versions, so use this approach instead.
+  // (It still failed even after adding src/interceptions/prototype.ts.)
   const pages = getCurrentPages()
   return pages[pages.length - 1]
 }
 
 /**
- * 获取当前页面路由的 path 路径和 redirectPath 路径
- * path 如 '/pages/login/index'
- * redirectPath 如 '/pages/demo/base/route-interceptor'
+ * Get the current page route path and redirectPath.
+ * For example, path: '/pages/login/index'
+ * redirectPath: '/pages/demo/base/route-interceptor'
  */
 export function currRoute() {
   const lastPage = getLastPage()
@@ -59,11 +61,11 @@ export function currRoute() {
   // console.log('lastPage.$page.fullpath:', currRoute.fullPath)
   // console.log('lastPage.$page.options:', currRoute.options)
   // console.log('lastPage.options:', (lastPage as any).options)
-  // 经过多端测试，只有 fullPath 靠谱，其他都不靠谱
+  // Testing across platforms showed that only fullPath is reliable.
   const { fullPath } = currRoute as { fullPath: string }
   // console.log(fullPath)
-  // eg: /pages/login/index?redirect=%2Fpages%2Fdemo%2Fbase%2Froute-interceptor (小程序)
-  // eg: /pages/login/index?redirect=%2Fpages%2Froute-interceptor%2Findex%3Fname%3Dfeige%26age%3D30(h5)
+  // e.g. /pages/login/index?redirect=%2Fpages%2Fdemo%2Fbase%2Froute-interceptor (mini program)
+  // e.g. /pages/login/index?redirect=%2Fpages%2Froute-interceptor%2Findex%3Fname%3Dfeige%26age%3D30 (H5)
   return getUrlObj(fullPath)
 }
 
@@ -74,9 +76,9 @@ function ensureDecodeURIComponent(url: string) {
   return url
 }
 /**
- * 解析 url 得到 path 和 query
- * 比如输入url: /pages/login/index?redirect=%2Fpages%2Fdemo%2Fbase%2Froute-interceptor
- * 输出: {path: /pages/login/index, query: {redirect: /pages/demo/base/route-interceptor}}
+ * Parse the URL to get the path and query.
+ * For example, input: /pages/login/index?redirect=%2Fpages%2Fdemo%2Fbase%2Froute-interceptor
+ * Output: {path: /pages/login/index, query: {redirect: /pages/demo/base/route-interceptor}}
  */
 export function getUrlObj(url: string) {
   const [path, queryStr] = url.split('?')
@@ -92,17 +94,17 @@ export function getUrlObj(url: string) {
   queryStr.split('&').forEach((item) => {
     const [key, value] = item.split('=')
     // console.log(key, value)
-    query[key] = ensureDecodeURIComponent(value) // 这里需要统一 decodeURIComponent 一下，可以兼容h5和微信y
+    query[key] = ensureDecodeURIComponent(value) // Decode consistently to support H5 and WeChat.
   })
   return { path, query }
 }
 /**
- * 得到所有的需要登录的 pages，包括主包和分包的
- * 这里设计得通用一点，可以传递 key 作为判断依据，默认是 needLogin, 与 route-block 配对使用
- * 如果没有传 key，则表示所有的 pages，如果传递了 key, 则表示通过 key 过滤
+ * Get all pages that require login, including pages in the main package and subpackages.
+ * This is designed to be generic: pass a key to filter by, defaulting to needLogin for route-block.
+ * If no key is provided, all pages are returned; otherwise, pages are filtered by that key.
  */
 export function getAllPages(key = 'needLogin') {
-  // 这里处理主包
+  // Handle the main package.
   const mainPages = pages
     .filter(page => !key || page[key])
     .map(page => ({
@@ -110,7 +112,7 @@ export function getAllPages(key = 'needLogin') {
       path: `/${page.path}`,
     }))
 
-  // 这里处理分包
+  // Handle subpackages.
   const subPages: any[] = []
   subPackages.forEach((subPageObj) => {
     // console.log(subPageObj)
@@ -131,35 +133,35 @@ export function getAllPages(key = 'needLogin') {
 }
 
 /**
- * 得到所有的需要登录的 pages，包括主包和分包的
- * 只得到 path 数组
+ * Get all pages that require login, including pages in the main package and subpackages.
+ * Return only the path array.
  */
 export const getNeedLoginPages = (): string[] => getAllPages('needLogin').map(page => page.path)
 
 /**
- * 得到所有的需要登录的 pages，包括主包和分包的
- * 只得到 path 数组
+ * Get all pages that require login, including pages in the main package and subpackages.
+ * Return only the path array.
  */
 export const needLoginPages: string[] = getAllPages('needLogin').map(page => page.path)
 
 /**
- * 根据微信小程序当前环境，判断应该获取的 baseUrl
+ * Determine the baseUrl for the current WeChat mini program environment.
  */
 export function getEnvBaseUrl() {
-  // 若存在用户设置的覆盖地址，优先返回
+  // Prefer the user-configured override if one exists.
   const override = getServerBaseUrlOverride()
   if (override)
     return override
 
-  // 请求基准地址（默认来源于 env）
+  // Request base URL (defaults to the environment configuration).
   let baseUrl = import.meta.env.VITE_SERVER_BASEURL
 
-  // # 有些同学可能需要在微信小程序里面根据 develop、trial、release 分别设置上传地址，参考代码如下。
+  // # Set different upload URLs for develop, trial, and release environments in WeChat mini programs if needed.
   const VITE_SERVER_BASEURL__WEIXIN_DEVELOP = 'https://ukw0y1.laf.run'
   const VITE_SERVER_BASEURL__WEIXIN_TRIAL = 'https://ukw0y1.laf.run'
   const VITE_SERVER_BASEURL__WEIXIN_RELEASE = 'https://ukw0y1.laf.run'
 
-  // 微信小程序端环境区分
+  // Differentiate WeChat mini program environments.
   if (isMpWeixin) {
     const {
       miniProgram: { envVersion },
@@ -182,17 +184,17 @@ export function getEnvBaseUrl() {
 }
 
 /**
- * 根据微信小程序当前环境，判断应该获取的 UPLOAD_BASEURL
+ * Determine the UPLOAD_BASEURL for the current WeChat mini program environment.
  */
 export function getEnvBaseUploadUrl() {
-  // 请求基准地址
+  // Request base URL.
   let baseUploadUrl = import.meta.env.VITE_UPLOAD_BASEURL
 
   const VITE_UPLOAD_BASEURL__WEIXIN_DEVELOP = 'https://ukw0y1.laf.run/upload'
   const VITE_UPLOAD_BASEURL__WEIXIN_TRIAL = 'https://ukw0y1.laf.run/upload'
   const VITE_UPLOAD_BASEURL__WEIXIN_RELEASE = 'https://ukw0y1.laf.run/upload'
 
-  // 微信小程序端环境区分
+  // Differentiate WeChat mini program environments.
   if (isMpWeixin) {
     const {
       miniProgram: { envVersion },
@@ -215,57 +217,57 @@ export function getEnvBaseUploadUrl() {
 }
 
 /**
- * 生成SM2密钥对（十六进制格式）
- * @returns {Promise<object>} 包含公钥和私钥的对象
+ * Generate an SM2 key pair (hexadecimal format).
+ * @returns {Promise<object>} Object containing the public and private keys
  */
 export async function generateSm2KeyPairHex() {
-  // 使用sm-crypto库生成SM2密钥对
+  // Generate an SM2 key pair with the sm-crypto library.
   const sm2 = await getSm2()
   const keypair = sm2.generateKeyPairHex()
 
   return {
     publicKey: keypair.publicKey,
     privateKey: keypair.privateKey,
-    clientPublicKey: keypair.publicKey, // 客户端公钥
-    clientPrivateKey: keypair.privateKey, // 客户端私钥
+    clientPublicKey: keypair.publicKey, // Client public key
+    clientPrivateKey: keypair.privateKey, // Client private key
   }
 }
 
 /**
- * SM2公钥加密
- * @param {string} publicKey 公钥（十六进制格式）
- * @param {string} plainText 明文
- * @returns {Promise<string>} 加密后的密文（十六进制格式）
+ * Encrypt with an SM2 public key.
+ * @param {string} publicKey Public key (hexadecimal format)
+ * @param {string} plainText Plaintext
+ * @returns {Promise<string>} Encrypted ciphertext (hexadecimal format)
  */
 export async function sm2Encrypt(publicKey: string, plainText: string): Promise<string> {
   if (!publicKey) {
-    throw new Error('公钥不能为null或undefined')
+    throw new Error('Public key cannot be null or undefined')
   }
 
   if (!plainText) {
-    throw new Error('明文不能为空')
+    throw new Error('Plaintext cannot be empty')
   }
 
   const sm2 = await getSm2()
-  // SM2加密，添加04前缀表示未压缩公钥
+  // Encrypt with SM2; add the 04 prefix to indicate an uncompressed public key.
   const encrypted = sm2.doEncrypt(plainText, publicKey, 1)
-  // 转换为十六进制格式（与后端保持一致，添加04前缀）
+  // Convert to hexadecimal format (matching the backend by adding the 04 prefix).
   const result = `04${encrypted}`
 
   return result
 }
 
 /**
- * SM2私钥解密
- * @param {string} privateKey 私钥（十六进制格式）
- * @param {string} cipherText 密文（十六进制格式）
- * @returns {Promise<string>} 解密后的明文（当前项目内暂无调用点，保留备用）
+ * Decrypt with an SM2 private key.
+ * @param {string} privateKey Private key (hexadecimal format)
+ * @param {string} cipherText Ciphertext (hexadecimal format)
+ * @returns {Promise<string>} Decrypted plaintext (currently unused in this project, kept for future use)
  */
 export async function sm2Decrypt(privateKey: string, cipherText: string): Promise<string> {
   const sm2 = await getSm2()
-  // 移除04前缀（与后端保持一致）
+  // Remove the 04 prefix (matching the backend).
   const dataWithoutPrefix = cipherText.startsWith('04') ? cipherText.substring(2) : cipherText
-  // SM2解密
+  // Decrypt with SM2.
   return sm2.doDecrypt(dataWithoutPrefix, privateKey, 1)
 }
 
@@ -276,11 +278,11 @@ interface DebouncedFunction extends AnyFunction {
 }
 
 /**
- * 防抖函数
- * @param fn 要防抖的函数
- * @param delay 延迟时间（毫秒），默认500ms
- * @param immediate 是否立即执行，默认false
- * @returns 防抖处理后的函数
+ * Debounce function.
+ * @param fn Function to debounce
+ * @param delay Delay in milliseconds, defaults to 500 ms
+ * @param immediate Whether to execute immediately, defaults to false
+ * @returns Debounced function
  */
 export function debounce<T extends AnyFunction>(
   fn: T,
@@ -319,9 +321,9 @@ export function debounce<T extends AnyFunction>(
 type DeepCloneTarget = string | number | boolean | null | undefined | object
 
 /**
- * 深拷贝方法
- * @param target 要拷贝的目标
- * @returns 拷贝后的新对象
+ * Deep clone method.
+ * @param target Target to clone
+ * @returns Cloned object
  */
 export function deepClone<T extends DeepCloneTarget>(target: T): T {
   if (target === null || typeof target !== 'object') {

@@ -362,7 +362,7 @@
                       </div>
                     </el-form-item>
                     <div class="model-row">
-                      <!-- 语言筛选器 -->
+                      <!-- Language filter -->
                       <el-form-item class="model-item language-select-item">
                         <template #label>
                           <el-tooltip :content="$t('roleConfig.tooltip.language')" placement="top" effect="light" popper-class="custom-tooltip">
@@ -387,7 +387,7 @@
                         </div>
                       </el-form-item>
 
-                      <!-- 音色选择器 -->
+                      <!-- Voice selector -->
                       <el-form-item class="model-item">
                         <template #label>
                           <el-tooltip :content="$t('roleConfig.tooltip.voiceType')" placement="top" effect="light" popper-class="custom-tooltip">
@@ -558,14 +558,14 @@ export default {
       templates: [],
       loadingTemplate: false,
       voiceOptions: [],
-      voiceDetails: {}, // 保存完整的音色信息
+      voiceDetails: {}, // Store the complete voice information
       showFunctionDialog: false,
       currentVersionNo: null,
       currentFunctions: [],
       currentContextProviders: [],
       allFunctions: [],
       originalFunctions: [],
-      // MCP接入点禁用工具（原始名）：current 为编辑草稿，original 为已保存基线
+      // Disabled MCP endpoint tools (original names): current is the edit draft; original is the saved baseline
       mcpEndpointDisabledTools: [],
       originalMcpEndpointDisabledTools: [],
       mcpServerDisabledTools: null,
@@ -574,9 +574,9 @@ export default {
       isPaused: false,
       currentAudio: null,
       currentPlayingVoiceId: null,
-      // 语言筛选相关状态
-      languageOptions: [], // 语言选项列表
-      selectedLanguage: '', // 当前选中的语言
+      // Language filter state
+      languageOptions: [], // List of language options
+      selectedLanguage: '', // Currently selected language
       ttsLanguageTouched: false,
       ttsVoiceTouched: false,
       voiceFetchSeq: 0,
@@ -595,10 +595,10 @@ export default {
       currentVersionLoaded: false,
       pluginMetadataReady: false,
       pluginMetadataLoading: null,
-      // 功能状态
+      // Feature status
       featureStatus: {
-        vad: false, // 语言检测活动功能状态
-        asr: false, // 语音识别功能状态
+        vad: false, // Voice activity detection feature status
+        asr: false, // Speech recognition feature status
       },
       dynamicTags: [],
       originalTagNames: [],
@@ -674,7 +674,7 @@ export default {
       if (tagsChanged) {
         configData.tagNames = tagNames;
       }
-      // 只在有改动时提交禁用集合，以完整草稿为准（不从本页未勾选项重建）
+      // Submit the disabled set only if it has changed; use the complete draft (do not rebuild from unchecked items on this page)
       const mcpDisabledToolsChanged = !this.isSameStringList(
         this.mcpEndpointDisabledTools,
         this.originalMcpEndpointDisabledTools
@@ -698,7 +698,7 @@ export default {
       const submittedTtsVoiceId = configData.ttsVoiceId;
       const submittedVoiceFetchSeq = this.voiceFetchSeq;
 
-      // 只在用户设置了TTS参数时才传递（不为null/undefined）
+      // Pass TTS parameters only if the user has set them (not null/undefined)
       if (this.form.ttsVolume !== null && this.form.ttsVolume !== undefined) {
         configData.ttsVolume = this.form.ttsVolume;
       }
@@ -894,7 +894,7 @@ export default {
           message: i18n.t("roleConfig.applyTemplateFailed"),
           showClose: true,
         });
-        console.error("应用模板失败:", error);
+        console.error("Failed to apply template:", error);
       } finally {
         this.loadingTemplate = false;
       }
@@ -1006,7 +1006,7 @@ export default {
 
           try {
             const agentData = data.data;
-            // 缺字段是旧管理端；NULL 是已支持此功能但没有禁用记录。
+            // A missing field indicates an older admin client; NULL means this feature is supported but has no disabled entries.
             const sharedPolicy = Object.prototype.hasOwnProperty.call(agentData, 'mcpServerDisabledTools')
               ? normalizeSharedTools(agentData.mcpServerDisabledTools) : null;
             this.mcpServerDisabledTools = this.originalMcpServerDisabledTools = sharedPolicy;
@@ -1095,7 +1095,7 @@ export default {
                 }))
               );
 
-              // 如果是意图识别选项，需要根据当前LLM类型更新可见性
+              // For an intent-recognition option, update visibility based on the current LLM type
               if (model.type === "Intent") {
                 this.updateIntentOptionsVisibility();
               }
@@ -1309,7 +1309,7 @@ export default {
       return languages[0] || "";
     },
     
-    // 根据语言筛选音色
+    // Filter voices by language
     filterVoicesByLanguage(options = {}) {
       if (!this.voiceDetails || Object.keys(this.voiceDetails).length === 0) {
         this.voiceOptions = [];
@@ -1318,11 +1318,11 @@ export default {
 
       const allVoices = Object.values(this.voiceDetails);
 
-      // 根据选中的语言筛选音色
+      // Filter voices by the selected language
       const filteredVoices = allVoices.filter(voice => {
         const languagesArray = this.splitVoiceLanguages(voice);
         if (languagesArray.length === 0) {
-          // 未声明语言的合法音色由 provider 自行解释，不在前端强制过滤。
+          // Providers can interpret valid voices with no declared language; do not filter them in the frontend.
           return true;
         }
         return languagesArray.includes(this.selectedLanguage);
@@ -1337,7 +1337,7 @@ export default {
         train_status: voice.trainStatus,
       }));
 
-      // 检查当前选中的音色是否支持当前语言，如果不支持则选择第一个
+      // Check whether the selected voice supports the current language; choose the first voice if not
       const currentVoiceSupportsLanguage = this.form.ttsVoiceId &&
         filteredVoices.some(voice => voice.id === this.form.ttsVoiceId);
 
@@ -1346,7 +1346,7 @@ export default {
         this.ttsVoiceTouched = true;
       }
 
-      // 同步到ttsSettings（如果值为null，使用0作为显示默认值，但不修改form中的值）
+      // Sync to ttsSettings (use 0 as the display default if the value is null, without changing the form value)
       this.ttsSettings = {
         volume: this.form.ttsVolume !== null && this.form.ttsVolume !== undefined ? this.form.ttsVolume : 0,
         speed: this.form.ttsRate !== null && this.form.ttsRate !== undefined ? this.form.ttsRate : 0,
@@ -1385,7 +1385,7 @@ export default {
         }
       }
 
-      // 如果没有找到有效字符，返回第一个字符
+      // Return the first character if no valid character is found
       return name.charAt(0);
     },
     showFunctionIcons(type) {
@@ -1401,10 +1401,10 @@ export default {
       }
       if (type === "Memory") {
         if (value === "Memory_nomem") {
-          // 无记忆功能的模型，默认不记录聊天记录
+          // For models without memory, do not save chat history by default
           this.form.chatHistoryConf = 0;
         } else {
-          // 有记忆功能的模型，默认记录文本和语音
+          // For models with memory, save text and audio by default
           this.form.chatHistoryConf = 2;
         }
         if (value === "Memory_nomem" || value === "Memory_mem_report_only") {
@@ -1416,7 +1416,7 @@ export default {
         }
       }
       if (type === "LLM") {
-        // 当LLM类型改变时，更新意图识别选项的可见性
+        // Update the visibility of intent-recognition options when the LLM type changes
         this.updateIntentOptionsVisibility();
       }
       if (type === "TTS") {
@@ -1517,7 +1517,7 @@ export default {
     handleTtsSettingsSave(settings) {
       const { replacementWordIds, changedTtsFields = [], ...ttsSettings } = settings;
       this.checkedReplacementWordIds = replacementWordIds;
-      // 保存TTS设置
+      // Save TTS settings
       this.ttsSettings = ttsSettings;
       const changedFields = new Set(changedTtsFields);
       if (changedFields.has("volume")) {
@@ -1544,13 +1544,13 @@ export default {
         this.currentFunctions = JSON.parse(JSON.stringify(this.originalFunctions));
       } else {
         this.originalFunctions = JSON.parse(JSON.stringify(this.currentFunctions));
-        // 注意：禁用集合的基线不在抽屉确认时更新（那会让 saveConfig 的
-        // 条件提交恒为假）；只在角色页保存成功回调里更新。
+        // Note: do not update the disabled-set baseline when confirming the drawer (that would make
+        // saveConfig's conditional submission always false); update it only in the role page's save-success callback.
       }
       this.showFunctionDialog = false;
     },
     updateIntentOptionsVisibility() {
-      // 根据当前选择的LLM类型更新意图识别选项的可见性
+      // Update intent-recognition option visibility based on the currently selected LLM type
       const currentLlmId = this.form.model.llmModelId;
       if (!currentLlmId || !this.modelOptions["Intent"]) return;
 
@@ -1559,76 +1559,76 @@ export default {
 
       this.modelOptions["Intent"].forEach((item) => {
         if (item.value === "Intent_function_call") {
-          // 如果llmType是openai或ollama，允许选择function_call
-          // 否则隐藏function_call选项
+          // Allow function_call when llmType is openai or ollama
+          // Otherwise, hide the function_call option
           if (llmType === "openai" || llmType === "ollama") {
             item.isHidden = false;
           } else {
             item.isHidden = true;
           }
         } else {
-          // 其他意图识别选项始终可见
+          // Other intent-recognition options are always visible
           item.isHidden = false;
         }
       });
 
-      // 如果当前选择的意图识别是function_call，但LLM类型不支持，则设置为可选的第一项
+      // If function_call is selected but the LLM type does not support it, select the first available option
       if (
         this.form.model.intentModelId === "Intent_function_call" &&
         llmType !== "openai" &&
         llmType !== "ollama"
       ) {
-        // 找到第一个可见的选项
+        // Find the first visible option
         const firstVisibleOption = this.modelOptions["Intent"].find(
           (item) => !item.isHidden
         );
         if (firstVisibleOption) {
           this.form.model.intentModelId = firstVisibleOption.value;
         } else {
-          // 如果没有可见选项，设置为Intent_nointent
+          // Set to Intent_nointent if no options are visible
           this.form.model.intentModelId = "Intent_nointent";
         }
       }
     },
-    // 检查是否有音频预览
+    // Check whether an audio preview is available
     hasAudioPreview(item) {
-      // 检查是否为克隆音频
-      // 使用后端实际返回的 isClone 字段
+      // Check whether this is cloned audio
+      // Use the isClone field returned by the backend
       const isCloneAudio = Boolean(item.isClone);
       
-      // 检查是否有有效的音频URL，只使用后端实际返回的字段
+      // Check for a valid audio URL using only fields returned by the backend
       const hasValidAudioUrl = !!((item.voice_demo || item.voiceDemo)?.trim());
       
-      // 克隆音频始终显示播放按钮，普通音频需要有有效URL才显示
+      // Always show the play button for cloned audio; show it for regular audio only when a valid URL is available
       return isCloneAudio || hasValidAudioUrl;
     },
 
-    // 播放/暂停音频切换
+    // Toggle audio playback/pause
     toggleAudioPlayback(voiceId) {
-      // 如果点击的是当前正在播放的音频，则切换暂停/播放状态
+      // Toggle pause/play if the clicked audio is currently playing
       if (this.playingVoice && this.currentPlayingVoiceId === voiceId) {
         if (this.isPaused) {
-          // 从暂停状态恢复播放
+          // Resume playback from the paused state
           this.currentAudio.play().catch((error) => {
-            console.error("恢复播放失败:", error);
+            console.error("Failed to resume playback:", error);
             this.$message.warning(this.$t('roleConfig.cannotResumeAudio'));
           });
           this.isPaused = false;
         } else {
-          // 暂停播放
+          // Pause playback
           this.currentAudio.pause();
           this.isPaused = true;
         }
         return;
       }
 
-      // 否则开始播放新的音频
+      // Otherwise, start playing the new audio
       this.playVoicePreview(voiceId);
     },
 
-    // 播放音色预览
+    // Play the voice preview
     playVoicePreview(voiceId = null) {
-      // 如果传入了voiceId，则使用传入的，否则使用当前选中的
+      // Use the provided voiceId if present; otherwise, use the currently selected voice
       const targetVoiceId = voiceId || this.form.ttsVoiceId;
 
       if (!targetVoiceId) {
@@ -1636,117 +1636,117 @@ export default {
         return;
       }
 
-      // 停止当前正在播放的音频
+      // Stop the audio that is currently playing
       if (this.currentAudio) {
         this.currentAudio.pause();
         this.currentAudio = null;
       }
 
-      // 重置播放状态
+      // Reset the playback state
       this.isPaused = false;
       this.currentPlayingVoiceId = targetVoiceId;
 
       try {
-        // 从保存的音色详情中获取音频URL
+        // Get the audio URL from the saved voice details
         const voiceDetail = this.voiceDetails[targetVoiceId];
 
-        // 添加调试信息
-        console.log("当前选择的音色ID:", targetVoiceId);
-        console.log("音色详情:", voiceDetail);
+        // Add debugging information
+        console.log("Selected voice ID:", targetVoiceId);
+        console.log("Voice details:", voiceDetail);
 
-        // 尝试多种可能的音频属性名
+        // Try multiple possible audio property names
         let audioUrl = null;
         let isCloneAudio = false;
 
         if (voiceDetail) {
-          // 使用后端实际返回的 isClone 字段判断是否为克隆音频
+          // Use the isClone field returned by the backend to determine whether this is cloned audio
           isCloneAudio = Boolean(voiceDetail.isClone);
           console.log(
-            "克隆音频判断结果:",
+            "Cloned audio detection result:",
             isCloneAudio,
-            "训练状态:",
+            "Training status:",
             voiceDetail.train_status
           );
 
-          // 获取音频URL
+          // Get the audio URL
           if (isCloneAudio && voiceDetail.id) {
-            // 对于克隆音频，使用后端提供的正确接口
-            // 注意：这里需要通过两步获取音频URL
-            // 1. 首先获取音频下载ID
-            // 2. 然后使用这个ID构建播放URL
-            // 由于异步操作，我们需要先请求getAudioId
-            console.log("检测到克隆音频，准备获取音频URL:", voiceDetail.id);
+            // Use the correct endpoint provided by the backend for cloned audio
+            // The audio URL must be obtained in two steps:
+            // 1. Get the audio download ID
+            // 2. Use this ID to build the playback URL
+            // Since this is asynchronous, request getAudioId first
+            console.log("Cloned audio detected; getting audio URL:", voiceDetail.id);
 
-            // 创建一个Promise来处理异步获取音频URL的操作
+            // Create a Promise to handle asynchronously retrieving the audio URL
             const getCloneAudioUrl = () => {
               return new Promise((resolve) => {
-                // 首先调用getAudioId接口获取临时UUID
+                // First call the getAudioId endpoint to get a temporary UUID
                 RequestService.sendRequest()
                   .url(`${getServiceUrl()}/voiceClone/audio/${voiceDetail.id}`)
                   .method("POST")
                   .success((res) => {
                     if (res.data.code === 0 && res.data.data) {
-                      // 处理返回的数据格式，在res.data基础上再套一层.data
+                      // Handle the response format, which nests another .data inside res.data
                       const audioId = res.data.data;
-                      console.log("获取到的音频ID:", audioId);
-                      // 使用返回的UUID构建播放URL
+                      console.log("Retrieved audio ID:", audioId);
+                      // Build the playback URL using the returned UUID
                       const playUrl = `${getServiceUrl()}/voiceClone/play/${audioId}`;
-                      console.log("构建克隆音频播放URL:", playUrl);
+                      console.log("Built cloned audio playback URL:", playUrl);
                       resolve(playUrl);
                     } else {
-                      console.error("获取音频ID失败:", res.msg);
+                      console.error("Failed to get audio ID:", res.msg);
                       resolve(null);
                     }
                   })
                   .networkFail((err) => {
-                    console.error("请求音频ID接口失败:", err);
+                    console.error("Failed to request audio ID endpoint:", err);
                     resolve(null);
                   })
                   .send();
               });
             };
 
-            // 设置播放状态
+            // Set the playback state
             this.playingVoice = true;
-            // 创建Audio实例
+            // Create an Audio instance
             this.currentAudio = new Audio();
-            // 设置音量
+            // Set the volume
             this.currentAudio.volume = 1.0;
 
-            // 设置超时，防止加载过长时间
+            // Set a timeout to prevent excessively long loading
             const timeoutId = setTimeout(() => {
               if (this.currentAudio && this.playingVoice) {
                 this.$message.warning(this.$t('roleConfig.audioLoadTimeout'));
                 this.playingVoice = false;
               }
-            }, 10000); // 10秒超时
+            }, 10000); // 10-second timeout
 
-            // 监听播放错误
+            // Listen for playback errors
             this.currentAudio.onerror = () => {
               clearTimeout(timeoutId);
-              console.error("克隆音频播放错误");
+              console.error("Cloned audio playback error");
               this.$message.warning(this.$t('roleConfig.cloneAudioPlayFailed'));
               this.playingVoice = false;
             };
 
-            // 监听播放开始，清除超时
+            // Listen for playback start and clear the timeout
             this.currentAudio.onplay = () => {
               clearTimeout(timeoutId);
             };
 
-            // 监听播放结束
+            // Listen for playback completion
             this.currentAudio.onended = () => {
               this.playingVoice = false;
             };
 
-            // 处理异步获取URL并播放
+            // Handle asynchronously retrieving the URL and playing the audio
             getCloneAudioUrl().then((url) => {
               if (url) {
-                // 设置音频URL并播放
+                // Set the audio URL and play it
                 this.currentAudio.src = url;
                 this.currentAudio.play().catch((error) => {
                   clearTimeout(timeoutId);
-                  console.error("播放克隆音频失败:", error);
+                  console.error("Failed to play cloned audio:", error);
                   this.$message.warning(this.$t('roleConfig.cannotPlayCloneAudio'));
                   this.playingVoice = false;
                 });
@@ -1757,16 +1757,16 @@ export default {
               }
             });
 
-            // 返回，避免继续执行下面的普通音频播放逻辑
+            // Return to avoid continuing to the regular audio playback logic below
             return;
           } else {
-            // 对于普通音频，只使用后端实际返回的字段
+            // For regular audio, use only fields returned by the backend
             audioUrl =
               voiceDetail.voiceDemo ||
               voiceDetail.voice_demo;
           }
 
-          // 如果没有找到，尝试检查是否有URL格式的字段
+          // If none is found, check for fields containing a URL
           if (!audioUrl) {
             for (const key in voiceDetail) {
               const value = voiceDetail[key];
@@ -1779,7 +1779,7 @@ export default {
                   value.endsWith(".ogg"))
               ) {
                 audioUrl = value;
-                console.log(`发现可能的音频URL在字段 '${key}':`, audioUrl);
+                console.log(`Possible audio URL found in field '${key}':`, audioUrl);
                 break;
               }
             }
@@ -1787,59 +1787,59 @@ export default {
         }
 
         if (!audioUrl) {
-          // 如果没有音频URL，显示友好的提示
+          // Show a friendly message if there is no audio URL
           this.$message.warning(this.$t('roleConfig.noPreviewAudio'));
           return;
         }
 
-        // 非克隆音频的处理逻辑
+        // Handle non-cloned audio
         if (!isCloneAudio) {
-          // 设置播放状态
+          // Set the playback state
           this.playingVoice = true;
 
-          // 创建并播放音频
+          // Create and play the audio
           this.currentAudio = new Audio();
           this.currentAudio.src = audioUrl;
 
-          // 设置音量
+          // Set the volume
           this.currentAudio.volume = 1.0;
 
-          // 设置超时，防止加载过长时间
+          // Set a timeout to prevent excessively long loading
           const timeoutId = setTimeout(() => {
             if (this.currentAudio && this.playingVoice) {
               this.$message.warning(this.$t('roleConfig.audioLoadTimeout'));
               this.playingVoice = false;
             }
-          }, 10000); // 10秒超时
+          }, 10000); // 10-second timeout
 
-          // 监听播放错误
+          // Listen for playback errors
           this.currentAudio.onerror = () => {
             clearTimeout(timeoutId);
-            console.error("音频播放错误");
+            console.error("Audio playback error");
             this.$message.warning(this.$t('roleConfig.audioPlayFailed'));
             this.playingVoice = false;
           };
 
-          // 监听播放开始，清除超时
+          // Listen for playback start and clear the timeout
           this.currentAudio.onplay = () => {
             clearTimeout(timeoutId);
           };
 
-          // 监听播放结束
+          // Listen for playback completion
           this.currentAudio.onended = () => {
             this.playingVoice = false;
           };
 
-          // 开始播放音频
+          // Start playing the audio
           this.currentAudio.play().catch((error) => {
             clearTimeout(timeoutId);
-            console.error("播放失败:", error);
+            console.error("Playback failed:", error);
             this.$message.warning(this.$t('roleConfig.cannotPlayAudio'));
             this.playingVoice = false;
           });
         }
       } catch (error) {
-        console.error("播放音频过程出错:", error);
+        console.error("Error during audio playback:", error);
         this.$message.error(this.$t('roleConfig.audioPlayError'));
         this.playingVoice = false;
       }
@@ -1849,17 +1849,17 @@ export default {
         this.form.chatHistoryConf = 0;
       }
     },
-    // 加载功能状态
+    // Load feature status
     async loadFeatureStatus() {
       try {
-        // 确保featureManager已初始化完成
+        // Ensure featureManager has finished initializing
         await featureManager.waitForInitialization();
         const config = featureManager.getConfig();
         this.featureStatus.voiceprintRecognition = config.voiceprintRecognition || false;
         this.featureStatus.vad = config.vad || false;
         this.featureStatus.asr = config.asr || false;
       } catch (error) {
-        console.error("加载功能状态失败:", error);
+        console.error("Failed to load feature status:", error);
       }
     },
     handleClose(id) {
@@ -1964,7 +1964,7 @@ export default {
     }
     this.fetchModelOptions();
     this.fetchTemplates();
-    // 加载功能状态，确保featureManager已初始化
+    // Load feature status, ensuring featureManager has initialized
     await this.loadFeatureStatus();
   },
 };
